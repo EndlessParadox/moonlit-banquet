@@ -2,6 +2,13 @@
 
 《魔女夜宴》是一款单人离线 3D 自走棋。16 位魔女分属 4 大阵营和 4 种职业。玩家在 7 × 6 棋盘的后半区布阵，选择遗物，挑战 12 层月蚀之塔。
 
+[**下载 Windows x64 免安装版（v1.1，206 MiB）**](https://github.com/EndlessParadox/moonlit-banquet/releases/download/v1.1/Moonlit-Banquet-Windows-x64.zip)　·　[版本说明与校验值](https://github.com/EndlessParadox/moonlit-banquet/releases/tag/v1.1)　·　[下载 Godot 工程源码](https://github.com/EndlessParadox/moonlit-banquet/archive/refs/heads/main.zip)
+
+- **直接试玩**　完整解压 Windows 版，双击 `魔女夜宴.exe`。请将同名的 `.pck` 文件保留在旁边，无需安装 Godot。
+- **编辑工程**　解压源码或克隆仓库，用标准版 Godot 4.8 导入 [game/project.godot](game/project.godot)，等待资源导入完成后按 F5。
+
+Windows 成品通过 [GitHub Releases](https://github.com/EndlessParadox/moonlit-banquet/releases) 分发。源码中不含 `dist/`、本地引擎、存档和独立设定集。以下根目录快捷脚本和离线预览链接需要对应的本地文件。
+
 ## 先看脸型和动作
 
 - **面部表情.cmd** 直接打开瑟琳的面部近景。用 Q 和 E 查看左右 35°，也可以左右拖动。点击表情定格，按 P 轮播。方向键或滚轮换人，保持同一视角和表情。
