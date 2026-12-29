@@ -2,6 +2,7 @@ extends "res://code/canvas.gd"
 ## The session owns state transitions, profile persistence, fixed-step playback and input routing.
 const Stage=preload("res://code/stage.gd")
 const Run=preload("res://code/run.gd")
+const Builds=preload("res://code/loadouts.gd")
 const B=preload("res://code/battle.gd")
 const Storage=preload("res://code/storage.gd")
 const Foley=preload("res://code/foley.gd")
@@ -72,9 +73,18 @@ var qa_headless=false
 var previous_volume=65
 var events_log=[]
 var metric="damage"
+var detail_stats=false
+var jump_key=[]
+var jump_plan={}
 var confirm_heading=""
 var confirm_body=""
 var prior_modal=""
+var gear_slot=-1
+var craft_page=0
+var craft_item=E.PARTS
+var workshop_order=[]
+var workshop_note=""
+var workshop_error=false
 
 func begin_session(test=false):
 	qa_mode=test
@@ -182,7 +192,7 @@ func do_modal(next):
 	refresh_views()
 
 func current_art():
-	var index=sample_unit+gallery_mode*16
+	var index=sample_unit+gallery_mode*C.TOTAL
 	if not studies.has(index):
 		if studies.size()>=4:
 			studies.erase(studies.keys()[0])
@@ -190,7 +200,7 @@ func current_art():
 	return studies[index]
 
 func change_sample(id):
-	sample_unit=posmod(id,16)
+	sample_unit=posmod(id,C.TOTAL)
 	if gallery_mode==0:
 		mount_sample()
 	else:
@@ -302,6 +312,7 @@ func enter_play(resume=false,seed_value=0):
 func refresh_round():
 	reset_focus()
 	metric="damage"
+	detail_stats=false
 	paused=false
 	shake=0.
 	sim=null
@@ -329,6 +340,7 @@ func begin_battle():
 	fighting=true
 	preparing=false
 	metric="damage"
+	detail_stats=false
 	bank=0.
 	finished_in=0.
 	fx.clear()
@@ -453,8 +465,10 @@ func issue_quit(code=0):
 	set_process_input(false)
 	set_process(false)
 	sound.release_players()
-	# Allow the audio mixer to retire its active voices before the tree is released.
-	await get_tree().create_timer(.35,true,false,true).timeout
+	# The audio mixer retires voices in wall time, even in fixed-FPS replays.
+	var drain_until=Time.get_ticks_msec()+360
+	while Time.get_ticks_msec()<drain_until:
+		await get_tree().process_frame
 	get_tree().quit(code)
 
 func add_fx(type_id,from,tint,life,to=Vector2.ZERO,text="",scale_factor=1.):
@@ -462,10 +476,80 @@ func add_fx(type_id,from,tint,life,to=Vector2.ZERO,text="",scale_factor=1.):
 		fx.pop_front()
 	fx.append({"type":type_id,"a":from,"b":to,"c":tint,"age":0.,"life":life,"text":text,"scale":scale_factor})
 
+func gear_owner():
+	return run.owner_at(gear_slot)
+
+func select_recipe(item:int):
+	var position=workshop_order.find(item)
+	if position<0: return
+	craft_page=position/7
+	craft_item=item
+	workshop_note=""
+
+func sort_plans():
+	var p=gear_owner()
+	if not p: return
+	workshop_order=range(E.PARTS,E.COUNT)
+	workshop_order.sort_custom(func(a,b):
+		var a_rank=Builds.recipe_score(p,s.bag,a)
+		var b_rank=Builds.recipe_score(p,s.bag,b)
+		return a_rank>b_rank or (a_rank==b_rank and a<b))
+	craft_page=0
+	craft_item=workshop_order.front()
+	var best=Builds.next_pick(p,s.bag)
+	if best>=0 and (s.bag[best]>0 or E.can_make(s.bag,best) or not E.can_make(s.bag,craft_item)):
+		craft_item=best
+		craft_page=workshop_order.find(best)/7
+
+func open_workshop():
+	if not in_prep(): return
+	gear_slot=selected
+	if not gear_owner():
+		for j in Run.SIZE:
+			if s.slots[j]:
+				gear_slot=j
+				break
+	if not gear_owner(): return
+	workshop_note=""
+	notice_left=0.
+	sort_plans()
+	do_modal("workshop")
+
+func handle_gear(success):
+	workshop_error=not success
+	workshop_note=run.message
+	if success:
+		save()
+		sort_plans()
+		reset_pointer()
+	sound.play("merge" if success else "warn")
+
 func dispatch(key,arg=-1):
 	if key=="":
 		return
 	match key:
+		"workshop":
+			open_workshop()
+		"gear_owner","suggest_owner":
+			if modal!="workshop" or not run.owner_at(arg): return
+			var keep=craft_item
+			gear_slot=arg
+			workshop_note=""
+			sort_plans()
+			if key=="suggest_owner": select_recipe(keep)
+		"equip","equip_stock","unequip","forge","forge_wear","plan","recommend","recipe_page":
+			if modal!="workshop" or s.phase!="prep": return
+			match key:
+				"equip","equip_stock": handle_gear(run.equip(gear_slot,arg))
+				"unequip": handle_gear(run.unequip(gear_slot,arg))
+				"forge": handle_gear(run.forge(arg))
+				"forge_wear": handle_gear(run.forge(arg,gear_slot))
+				"plan","recommend": select_recipe(arg)
+				"recipe_page":
+					craft_page=posmod(craft_page+arg,3)
+					craft_item=workshop_order[craft_page*7]
+					workshop_note=""
+			return
 		"exit":
 			ask_confirm("quit","离开夜宴","要退出游戏吗？" if save_ok else "进度尚未写入磁盘。仍然退出游戏吗？")
 		"accept":
@@ -612,6 +696,8 @@ func dispatch(key,arg=-1):
 			if board.watching>=0:
 				board.feed.portrait=not board.feed.portrait
 				board.feed.frame()
+		"breakdown":
+			detail_stats=not detail_stats
 		"stats":
 			metric=arg
 		"select_enemy":
@@ -697,7 +783,12 @@ func key_pressed(key):
 		return
 	if modal!="":
 		if modal=="guide" and key in [KEY_RIGHT,KEY_LEFT]:
-			dispatch("help_tab",posmod(help_tab+(1 if key==KEY_RIGHT else -1),4))
+			dispatch("help_tab",posmod(help_tab+(1 if key==KEY_RIGHT else -1),5))
+		if modal=="workshop":
+			if key==KEY_B: close_overlay()
+			elif key in [KEY_1,KEY_2,KEY_3] and gear_owner():
+				dispatch("recommend",Builds.picks(gear_owner().id)[key-KEY_1])
+			elif key in [KEY_LEFT,KEY_RIGHT]: dispatch("recipe_page",-1 if key==KEY_LEFT else 1)
 		return
 	if key==KEY_F1:
 		dispatch("guide")
@@ -709,7 +800,7 @@ func key_pressed(key):
 		dispatch("continue" if has_profile else "choose")
 		return
 	if nav=="choose":
-		if key>=KEY_1 and key<=KEY_4:
+		if key>=KEY_1 and key<=KEY_6:
 			dispatch("pair",key-KEY_1)
 		if key==KEY_ENTER:
 			dispatch("start")
@@ -736,6 +827,7 @@ func key_pressed(key):
 	if not in_prep():
 		return
 	match key:
+		KEY_B: dispatch("workshop")
 		KEY_D: dispatch("roll")
 		KEY_F: dispatch("xp")
 		KEY_L: dispatch("lock")
@@ -811,6 +903,8 @@ func press_at(point,button):
 	if button in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		if modal=="gallery":
 			dispatch("cycle",-1 if button==MOUSE_BUTTON_WHEEL_UP else 1)
+		elif modal=="workshop":
+			dispatch("recipe_page",-1 if button==MOUSE_BUTTON_WHEEL_UP else 1)
 		return
 	if button!=MOUSE_BUTTON_LEFT or not z.get("enabled",false):
 		return
@@ -851,6 +945,37 @@ func release_at(point,button):
 	if not z.get("enabled",false) or hit_key=="" or hit_key!=key or arg!=hit_arg:
 		return
 	dispatch(hit_key,hit_arg)
+
+func predicted_jump()->Dictionary:
+	# Project the first simulation tick on a copy, including other divers' tile reservations.
+	# The normal formation and shop handlers also handle drag swaps, purchases and upgrades.
+	var source=drag_index if is_drag else selected
+	var slot=hover_slot if is_drag else selected
+	var card=drag_card if is_drag else -1
+	if slot<0 or slot>=Run.FIELD: return {}
+	var id=s.shop[card] if card>=0 else (s.slots[source].id if run.owner_at(source) else -1)
+	if id not in C.ASSASSINS: return {}
+	var key=[s.stage,source,slot,card,id,s.level,s.gold]
+	for unit in s.slots:
+		key.append(unit.id*4+unit.star if unit else -1)
+	if key==jump_key: return jump_plan
+	jump_key=key
+	jump_plan={}
+	var preview=Run.new()
+	preview.s=s.duplicate(true)
+	if card>=0:
+		if not preview.recruit(card,slot): return {}
+		slot=preview.event.slot
+	elif source!=slot and not preview.swap(source,slot):
+		return {}
+	if slot>=Run.FIELD: return {}
+	var trial=B.new(preview.s,false)
+	trial.step()
+	for u in trial.allies:
+		if u.slot==slot and u.leaps:
+			jump_plan={"from":u.previous,"land":u.pos,"target":trial.units[u.last_target].pos,"slot":u.slot}
+			break
+	return jump_plan
 
 func inspect():
 	hover_cell=Stage.EMPTY

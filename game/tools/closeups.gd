@@ -7,7 +7,7 @@ class Detail:
 	func _draw():
 		draw_set_transform(Vector2.ZERO,0,Vector2.ONE*scale_px)
 		draw_rect(Rect2(0,0,3000,1440),PAPER)
-		var c=Color(ACCENTS[index/4])
+		var c=Color(ACCENTS[C.HOUSE[index]])
 		draw_rect(Rect2(0,0,3000,14),c)
 		draw_rect(Rect2(54,56,132,83),INK)
 		label_at("%02d"%(index+1),120,119,57,PAPER,roman,1)
@@ -48,7 +48,7 @@ func produce():
 	DirAccess.make_dir_recursive_absolute(folder)
 	DirAccess.make_dir_recursive_absolute(samples)
 	var args=OS.get_cmdline_user_args()
-	for id in 16:
+	for id in C.TOTAL:
 		if args and str(id) not in args: continue
 		board.index=id
 		board.faces.clear()

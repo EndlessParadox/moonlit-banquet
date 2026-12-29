@@ -4,7 +4,7 @@ func _initialize():
 	var root_path=ProjectSettings.globalize_path("res://../archive/").simplify_path()+"/"
 	var errors=0
 	var output=[]
-	for i in range(16):
+	for i in C.TOTAL:
 		var stem="%02d_%s"%[i+1,C.NAMES[i]]
 		var im=Image.load_from_file(root_path+"透明底/"+stem+".png")
 		var bounds=im.get_used_rect()
@@ -27,11 +27,18 @@ func _initialize():
 		if detail.get_size()!=Vector2i(3000,1440):
 			errors+=1
 		for set_name in ["面部表情","脸型对照"]:
+			if i>=16 and set_name=="脸型对照": continue
 			var img=Image.load_from_file(root_path+set_name+"/"+stem+".png")
 			var target=Vector2i(2100,1680) if set_name=="面部表情" else Vector2i(1600,1226)
 			if img.get_size()!=target:
 				printerr("Incorrect dimensions: ",stem," ",set_name)
 				errors+=1
+		print(stem," margins=",margins)
+		if i>=16:
+			for source in ["art/portraits/study_","art/sculpts/sculpt_"]:
+				var page=Image.load_from_file(ProjectSettings.globalize_path("res://"+source+"%02d.png"%i))
+				if page.is_empty() or page.get_width()*3!=page.get_height()*5: errors+=1
+			continue
 		var reference=Image.load_from_file(root_path+"建模参考/"+stem+".png")
 		var w=reference.get_width()
 		var h=reference.get_height()
@@ -52,7 +59,6 @@ func _initialize():
 		if not quiet.is_empty():
 			split=quiet[quiet.size()/2]
 		output.append(snappedf(float(w)/maxi(1,split),.001))
-		print(stem," margins=",margins," ref break=",split," score=",best)
 	print("Reference aspect ",output)
 	print("Audit: ",errors," errors")
 	quit(errors)

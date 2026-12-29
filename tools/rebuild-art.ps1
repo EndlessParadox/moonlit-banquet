@@ -32,9 +32,10 @@ try {
     Invoke-AssetStep $node @('tools/motion_audit.mjs','all')
     Invoke-AssetStep $engine ($headless + @('--editor','--import'))
     Invoke-AssetStep $engine ($headless + @('--script','res://tests/rig.gd'))
-    foreach ($tool in @('archive','heads','portraits','closeups','expressions')) {
+    foreach ($tool in @('archive','heads','portraits','closeups','expressions','roster_assets')) {
         Invoke-AssetStep $engine ($graphics + @('--script',"res://tools/$tool.gd"))
     }
+    Invoke-AssetStep $engine ($headless + @('--editor','--import'))
     Invoke-AssetStep $engine ($graphics + @('--script','res://tools/face_review.gd','--','archived'))
     if (-not $SkipTurntables) {
         Invoke-AssetStep $engine ($graphics + @('--script','res://tools/turntable.gd'))

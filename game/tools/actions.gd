@@ -32,7 +32,7 @@ class Showcase:
 		tick=frame_no
 		current=clip_index
 		phase=weight
-		band=index/4
+		band=C.HOUSE[index]
 		shade=Color(C.HUES[band])
 		queue_redraw()
 	func dial(x,y,r):
@@ -85,18 +85,18 @@ class Showcase:
 			flower(839,71,16,Color(BAR,.788))
 			flower(1081,71,16,Color(BAR,.788))
 			label_at(clan,960,94,63,shade,BRUSH,1)
-			label_at("第  %d  幕     /     4"%(band+1),w-64,88,29,SOFT,bold,2)
-			for j in 4:
-				var i=index+j
-				var x=centre+(j-1.5)*step
-				dial(x,484,202.)
-				floor_mark(x,height0,183.)
-				if j<3:
+			label_at("第  %d  幕     /     6"%(band+1),w-64,88,29,SOFT,bold,2)
+			for j in 5:
+				var i=C.MEMBERS[band][j]
+				var x=centre+(j-2.)*step
+				dial(x,484,171.)
+				floor_mark(x,height0,149.)
+				if j<4:
 					var f=x+step*.5
 					for n in [0,1]:
 						stroke(f,152+n*586,f,241+n*586,Color(shade,.24),1.4)
 				label_at(C.NAMES[i],x,882,58,PAPER,BRUSH,1)
-				var subtitle=C.SPELLS[i] if current==4 else C.ALIAS[i]+"    ·    "+C.BONDS[4+j]
+				var subtitle=C.SPELLS[i] if current==4 else C.ALIAS[i]+"    ·    "+C.BONDS[C.GUARD+C.ROLE[i]]
 				label_at(subtitle,x,925,24,shade,bold,1)
 			stroke(64,958,w-64,958,Color(BAR,.401),1.7)
 			label_at(KEYS[current],65,1034,40,BRIGHT,bold)
@@ -163,9 +163,9 @@ func finish_webp(out):
 func sample_angle(t,id):
 	# Key turns are eased around release frames so the prop clears the face.
 	var turns=[.48,.23,-.29,.993,.893,.33,-.22,.307,.65]
-	if id%4==2:
+	if C.ROLE[id]==2:
 		turns=[.336,.06,-.232,1.04,.967,.613,.133,.304,.721]
-	if id%4==0:
+	if C.ROLE[id]==0:
 		turns=[-.53,-.136,.311,.833,.366,-.309,.149,.26,.624]
 	var times=[0.,.86,3.26,4.56,5.87,7.16,8.92,10.36,12.]
 	var k=0
@@ -180,16 +180,16 @@ func produce():
 	var ids=[]
 	for arg in args:
 		if arg.is_valid_int(): ids.append(int(arg))
-	if ids.is_empty(): ids=range(4 if film else 16)
+	if ids.is_empty(): ids=range(6 if film else C.TOTAL)
 	board.queue_free()
 	board=Showcase.new()
 	sheet.add_child(board)
 	var size=Vector2i(1920,1080) if film else Vector2i(W,H)
-	var factor=154. if film else 129.5
+	var factor=134. if film else 129.5
 	board.multi=film
 	board.height0=804. if film else 683.
 	board.centre=size.x*.5
-	board.step=456. if film else 0.
+	board.step=374. if film else 0.
 	rig.size=Vector2i(2880,1620) if film else size*2
 	sheet.size=size
 	board.models=rig.get_texture()
@@ -204,15 +204,15 @@ func produce():
 		assert(raw)
 	var started=Time.get_ticks_msec()
 	for item in ids:
-		var first=item*4 if film else item
+		var first=C.MEMBERS[item][0] if film else item
 		board.index=first
 		var group=[]
-		for j in (4 if film else 1):
-			var id=first+j
+		for j in (5 if film else 1):
+			var id=C.MEMBERS[item][j] if film else item
 			var a=Actor.new()
 			world.add_child(a)
 			a.mount(load(C.modelfile(id)),id,1,id,true)
-			a.position.x=(j-1.5)*board.step/factor
+			a.position.x=(j-2.)*board.step/factor
 			group.append(a)
 		var handle:FileAccess
 		var filename=folder+"%02d_%s.webp"%[first+1,C.NAMES[first]]

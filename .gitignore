@@ -14,3 +14,7 @@
 /saves/
 /previews/
 *.bak
+*.sav
+.env
+__pycache__/
+*.pyc

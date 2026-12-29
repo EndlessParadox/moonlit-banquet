@@ -12,14 +12,14 @@ class Expressions:
 	var ratio=1.
 	func _draw():
 		draw_set_transform(Vector2.ZERO,0.,Vector2.ONE*ratio)
-		var accent=Color(C.HUES[index/4])
+		var accent=Color(C.HUES[C.HOUSE[index]])
 		draw_rect(Rect2(0,0,2100,1680),BG)
 		draw_rect(Rect2(0,0,2100,10),accent)
 		label_at("%02d"%(index+1),48,110,66,accent,roman)
 		stroke(164,54,164,113,GOLD,1.7)
 		label_at(C.NAMES[index],201,113,76,LIGHT,BRUSH)
 		var n=230+C.NAMES[index].length()*82
-		label_at(C.ALIAS[index]+"    /    "+C.BONDS[index/4],n,103,31,SOFT,normal)
+		label_at(C.ALIAS[index]+"    /    "+C.BONDS[C.HOUSE[index]],n,103,31,SOFT,normal)
 		flower(1050,86,27,GOLD)
 		label_at("面部表情",2050,88,57,PAPER,BRUSH,2)
 		label_at("E X P R E S S I O N S     /     0 °",2050,126,21,SOFT,roman,2)
@@ -53,7 +53,7 @@ func produce():
 	DirAccess.make_dir_recursive_absolute(folder)
 	DirAccess.make_dir_recursive_absolute(samples)
 	var args=OS.get_cmdline_user_args()
-	for id in 16:
+	for id in C.TOTAL:
 		if args and str(id) not in args: continue
 		board.index=id
 		board.poses.clear()

@@ -1,9 +1,9 @@
-extends "res://code/effects.gd"
+extends "res://code/workshop.gd"
 
-const MOTTO=["燃尽长夜","摘星引潮","万物复苏","暗影追猎"]
-const ADVICE=["攻守齐备，适合初次登塔","抢先施法，控制敌人","持续回复，拖入持久战","压低血线，快速收割"]
+const MOTTO=["燃尽长夜","摘星引潮","万物复苏","暗影追猎","乘浪破阵","聚砂成星"]
+const ADVICE=["攻守齐备，适合初次登塔","抢先施法，控制敌人","持续回复，拖入持久战","压低血线，快速收割","开局提速，抢先集火","守住前排，后程发力"]
 const RANK_HINT=["敌人较弱，起始金币更多","常规强度，考验配队与运营","强敌环伺，烛火与金币更少"]
-const ENGLISH=["CINDERS","MOONLIGHT","EVERGREEN","NIGHTFALL"]
+const ENGLISH=["CINDERS","MOONLIGHT","EVERGREEN","NIGHTFALL","RIPTIDE","STARDUST"]
 
 func title_screen():
 	draw_texture_rect(COVER,SCREEN,false)
@@ -41,7 +41,7 @@ func title_screen():
 	else:
 		icon("hat",54,861,24,SHINE)
 		txt("3D 自走棋    /    单人闯关",76,861,16,SHINE)
-	end_text("月蚀之塔    ·    1.1",1558,861,16,SHINE)
+	end_text("月蚀之塔    ·    1.2",1558,861,16,SHINE)
 
 func choose_screen():
 	draw_texture_rect(TERRACE,SCREEN,false)
@@ -51,12 +51,12 @@ func choose_screen():
 	tile_button(Rect2(1403,34,151,44),"玩法指引","guide",0,"glass","help",17)
 	middle("选择初始契约",800,82,60,SHINE,BRUSH,-1,3)
 	middle("两位魔女将与你一同出发。途中可以招募所有流派的伙伴。",800,144,19,SOFT)
-	for i in 4:
+	for i in C.STARTS.size():
 		var h=C.hue(i)
 		var pair_ids=C.STARTS[i]
 		var a=pair_ids[0]
 		var b=pair_ids[1]
-		var r=Rect2(136+337*i,187,316,348)
+		var r=Rect2(50+252*i,187,240,348)
 		var cx=r.get_center().x
 		var cy=r.get_center().y
 		var hover=region(r,"pair",i,C.BONDS[i]+"  ·  "+C.SHORT_BOND[i][0]+"|"+C.SYNERGY[i])
@@ -66,17 +66,17 @@ func choose_screen():
 		panel(r,OBSIDIAN.lerp(h,.157 if on else .075),h if on else (GOLD if hover else FRAME),on)
 		glow(cx,310,175,136,col(h,.30 if on else .18))
 		draw_arc(Vector2(cx,310),93,PI*.9,2.1*PI,42,col(h,.36),1.1,true)
-		portrait(a,Rect2(cx-146,236,166,171),.968,.15)
-		portrait(b,Rect2(cx-17,236,165,171),.966,.15)
-		gradient(Rect2(cx-151,367,302,42),col(OBSIDIAN,0.),col(OBSIDIAN,.76))
-		icon(C.SEALS[i],cx-119,217,23,h)
-		txt(ENGLISH[i],cx-98,217,14,h,roman)
+		portrait(a,Rect2(cx-117,233,135,177),.968,.15)
+		portrait(b,Rect2(cx-14,233,135,177),.966,.15)
+		gradient(Rect2(cx-114,375,228,35),col(OBSIDIAN,0.),col(OBSIDIAN,.76))
+		icon(C.SEALS[i],cx-96,217,23,h)
+		txt(ENGLISH[i],cx-79,217,14,h,roman)
 		if on:
-			draw_circle(Vector2(cx+119,218),12.,h)
-			icon("check",cx+119,218,16,INK)
+			draw_circle(Vector2(cx+92,218),12.,h)
+			icon("check",cx+92,218,16,INK)
 		else:
-			end_text("0"+str(i+1),cx+128,217,16,MUTED,roman)
-		middle(C.BONDS[i]+"  ·  "+MOTTO[i],cx,426,27,h,bold)
+			end_text("0"+str(i+1),cx+101,217,16,MUTED,roman)
+		middle(C.BONDS[i]+"  ·  "+MOTTO[i],cx,426,24,h,bold)
 		middle(C.NAMES[a]+"   ×   "+C.NAMES[b],cx,467,19,TEXT,bold)
 		middle(ADVICE[i],cx,501,16,SOFT)
 	for d in 3:
@@ -115,30 +115,30 @@ func gallery():
 	modal_frame(Rect2(48,36,1504,828),"魔女图鉴","C O L L E C T I O N")
 	tile_button(Rect2(432,68,164,47),"实机模型","art",0,"choice" if gallery_mode==0 and not exhibit.showcase and not exhibit.closeup else "faint","cube",18)
 	tile_button(Rect2(606,68,168,47),"动作演示","action_tab",-1,"choice" if gallery_mode==0 and exhibit.showcase and not exhibit.closeup else "faint","fast",18,"八段动作，可逐帧查看  ·  X")
-	tile_button(Rect2(784,68,170,47),"原画三视图","art",1,"choice" if gallery_mode==1 else "faint","image",18)
+	tile_button(Rect2(784,68,170,47),"全身三视图" if sample_unit>=16 else "原画三视图","art",1,"choice" if gallery_mode==1 else "faint","image",18)
 	tile_button(Rect2(964,68,170,47),"建模参考","art",2,"choice" if gallery_mode==2 else "faint","magic",18)
 	tile_button(Rect2(1144,68,151,47),"面部表情","portrait_tab",-1,"choice" if gallery_mode==0 and exhibit.closeup else "faint","heart",18,"近看脸型与表情  ·  Z")
 	square(1336,91,"left","cycle",-1,"上一位  ·  ←",37,"faint")
-	middle("%02d / 16"%(sample_unit+1),1391,91,17,SOFT,roman)
+	middle("%02d / %d"%[sample_unit+1,C.TOTAL],1391,91,17,SOFT,roman)
 	square(1445,91,"right","cycle",1,"下一位  ·  →",37,"faint")
 	var id=sample_unit
-	var k=id/4
+	var k=C.HOUSE[id]
 	var color=C.hue(k)
-	for j in 4:
-		var y=168+j*159
+	for j in C.MEMBERS.size():
+		var y=146+j*113
 		var hue=C.hue(j)
 		icon(C.SEALS[j],101,y+12,22,hue)
 		txt(C.BONDS[j],121,y+12,18,hue,bold)
 		stroke(170,y+13,378,y+13,col(hue,.25))
-		for u in 4:
-			var n=4*j+u
-			var r=Rect2(89+74*u,y+39,67,71)
+		for u in C.MEMBERS[j].size():
+			var n=C.MEMBERS[j][u]
+			var r=Rect2(86+62*u,y+29,55,56)
 			var hot=region(r.grow(3),"unit",n)
 			badge(n,r,0,hot or id==n)
 			if id==n:
 				box(r.grow(2),Color.TRANSPARENT,GOLD,6,2)
 				diamond(r.get_center().x,r.position.y,5,GOLD)
-			middle(C.NAMES[n],r.get_center().x,y+128,15,GOLD if id==n else SOFT,bold if id==n else sans,71)
+			middle(C.NAMES[n],r.get_center().x,y+97,15,GOLD if id==n else SOFT,bold if id==n else sans,58)
 	stroke(407,161,407,809,Color("394665"))
 	if gallery_mode==0:
 		draw_model_gallery(id,color)
@@ -150,7 +150,7 @@ func gallery():
 		var pos=r.get_center()-d*.5
 		box(Rect2(pos-Vector2(3,3),d+Vector2(6,6)),PAPER,GOLD,4)
 		draw_texture_rect(img,Rect2(pos,d),false)
-		middle("建模设定    /    "+C.NAMES[id]+"    ·    上排头部    ·    下排全身",r.get_center().x,833,16,SOFT)
+		middle("建模设定    /    "+C.NAMES[id]+("    ·    头部正侧背    ·    等比正交" if id>=16 else "    ·    上排头部    ·    下排全身"),r.get_center().x,833,16,SOFT)
 	else:
 		draw_art_gallery(id,color)
 
@@ -158,7 +158,7 @@ func draw_art_gallery(id,hue):
 	var r=Rect2(436,194,1070,570)
 	var title=C.ALIAS[id]+"   ·   "+C.NAMES[id]
 	txt(title,447,165,24,hue,bold)
-	end_text("原画设定   /   %s"%C.LATIN[id],1498,165,16,SOFT)
+	end_text(("实机正交   /   %s" if id>=16 else "原画设定   /   %s")%C.LATIN[id],1498,165,16,SOFT)
 	box(r,Color("ede8e1"),Color("dec394"),9)
 	var img=current_art()
 	var ratio=minf((r.size.x-28.)/img.get_width(),(r.size.y-35.)/img.get_height())
@@ -204,31 +204,43 @@ func draw_model_gallery(id,hue):
 	txt(C.LATIN[id],x+word_size(C.NAMES[id],64,BRUSH)+17,274,27,SOFT,ital)
 	icon("coin",1456,199,24,GOLD)
 	end_text(str(C.COST[id]),1496,199,25,GOLD,bold)
-	var xx=bond_tag(x,334,id/4,17)
-	xx=bond_tag(xx+10,334,4+id%4,17)
-	end_text(C.CLASS_NOTES[id%4],1496,334,16,MUTED)
+	var xx=bond_tag(x,334,C.HOUSE[id],17)
+	xx=bond_tag(xx+10,334,C.GUARD+C.ROLE[id],17)
+	end_text(C.style(id),1496,334,16,MUTED)
 	if exhibit.closeup:
 		draw_portrait_controls(hue)
 		return
 	if exhibit.showcase:
 		draw_motion_lab(id,hue)
 		return
-	paragraph(C.STORY[id],x,390,18,SOFT,502,30)
-	var stats=[["heart","生命",C.STATS[id][0],ROSE],["sword","攻击",C.STATS[id][1],GOLD],["target","射程",str(C.STATS[id][3])+" 格",ACCENT],["zap","初始法力",C.STATS[id][4],LILAC]]
+	paragraph(C.STORY[id],x,373,16,SOFT,504,21)
+	var q=C.profile(id,1)
+	var stats=[["heart","生命",q.hp,ROSE],["sword","攻击",q.atk,GOLD],["target","射程",str(q.reach)+" 格",ACCENT],["zap","初始法力",q.mana,LILAC]]
 	for j in 4:
 		var p=x+j*132
 		var stat=stats[j]
-		box(Rect2(p,469,112,91),Color("1e2944"),Color("384668"),8)
-		icon(stat[0],p+25,493,18,stat[3])
-		txt(stat[1],p+42,493,15,SOFT,sans,0,65)
-		middle(str(stat[2]),p+56,531,24,TEXT,bold)
-	stroke(x,602,1496,602,FRAME)
-	icon(C.SEALS[4+id%4],x+18,646,34,hue)
-	txt(C.SPELLS[id],x+49,645,26,hue,bold)
-	end_text("法力满 100 自动释放",1496,647,16,MUTED)
-	paragraph(C.EFFECT[id],x,706,19,TEXT,507,32)
-	txt("普攻间隔  %.2f 秒"%C.STATS[id][2],x,799,16,MUTED)
-	end_text("一星基础属性",1496,799,16,MUTED)
+		box(Rect2(p,422,112,70),Color("1e2944"),Color("384668"),8)
+		icon(stat[0],p+22,442,17,stat[3])
+		txt(stat[1],p+39,442,15,SOFT,sans,0,70)
+		middle(str(stat[2]),p+56,473,22,TEXT,bold)
+	txt(C.attributes(q),x,516,16,SOFT,bold)
+	end_text("一星基础",1496,516,15,MUTED)
+	draw_gallery_loadout(id,x,554)
+	stroke(x,582,1496,582,FRAME)
+	icon(C.SEALS[C.GUARD+C.ROLE[id]],x+14,611,27,hue)
+	txt(C.SPELLS[id],x+39,611,23,hue,bold)
+	end_text("法力满 100 自动释放",1496,611,15,MUTED)
+	paragraph(C.EFFECT[id],x,649,17,TEXT,507,25)
+	if P.TRAITS.has(id):
+		var passive=P.TRAITS[id]
+		txt("被动  ·  "+passive[0],x,721,20,MINT,bold)
+		paragraph(passive[1],x,759,17,SOFT,505,25)
+	elif id in C.ASSASSINS:
+		txt("刺客  ·  跃袭",x,721,20,MINT,bold)
+		paragraph("开战时跳向敌方后排，优先寻找同侧的空位。刺客也能触发原职业的羁绊。",x,759,17,SOFT,506,25)
+	else:
+		txt("羁绊  ·  "+C.BONDS[C.HOUSE[id]],x,721,20,MINT,bold)
+		paragraph(C.SYNERGY[C.HOUSE[id]],x,759,17,SOFT,505,25)
 
 func draw_portrait_controls(hue):
 	txt("表情",989,391,24,SHINE,bold)
@@ -260,7 +272,7 @@ func draw_motion_lab(id,hue):
 	var now=driven.elapsed
 	var progress=driven.progress()
 	var data=Motion.LABELS.duplicate()
-	data[2]=["横剑斩","烛焰弹","挽弓射击","糖霜投掷","霜锋斩","新月挥杖","架弩射击","水花引路","木刃斩","花枝挥杖","风矢","飞孢","荆棘斩","翻书咏唱","双刃交击","幽火弹"][id]
+	data[2]=["横剑斩","烛焰弹","挽弓射击","糖霜投掷","霜锋斩","新月挥杖","架弩射击","水花引路","木刃斩","花枝挥杖","风矢","飞孢","荆棘斩","翻书咏唱","双刃交击","幽火弹","焰刀疾斩","霜镜交击","荆刺挥剑","渡鸦离弦","白浪拍击","珊瑚水弹","短弩速射","珠光引路","刃鳍突刺","砂石斩","日轮挥杖","沙隼矢","绿洲瓶","砂舞回旋"][id]
 	data[3]=C.SPELLS[id]
 	for n in 8:
 		var active=n==current
@@ -338,9 +350,9 @@ func confirm_panel():
 
 func guide():
 	modal_frame(Rect2(164,64,1272,772),"玩法指引","F I E L D   G U I D E")
-	for i in 4:
-		tile_button(Rect2(221+i*294,187,274,46),["登塔与战斗","招募与升级","羁绊一览","操作与快捷键"][i],"help_tab",i,"choice" if help_tab==i else "normal",["cross","coin","magic","hand"][i],18)
-	if help_tab in [0,1]:
+	for i in 5:
+		tile_button(Rect2(220+i*234,187,222,46),["登塔与战斗","招募与升级","羁绊一览","操作与快捷键","装备与刺客"][i],"help_tab",i,"choice" if help_tab==i else "normal",["cross","coin","magic","hand","gem"][i],18)
+	if help_tab in [0,1,4]:
 		var info=[
 			[
 				["flag","点亮塔顶","守住烛火，爬上 12 层并击败蚀月女皇。普通层落败扣除烛火后继续前进。第 4、8、12 层是首领战，失败后可重新备战，直到烛火耗尽。"],
@@ -353,8 +365,14 @@ func guide():
 				["xp","升级队伍","等级决定上阵上限和招募概率。每场结束获得 2 点经验，也可花金币补充经验。每次购买至多 4 点，最高 8 级。"],
 				["refresh","刷新与锁定","花 2 枚金币刷新 5 张卡。锁住商店，下层保留未购买的卡，随后自动解锁。出售魔女可收回所有用于招募她的金币。"],
 				["star","回合收入","基础收入为 6 金币，星灯多 1 金币。胜利奖励 1 金币，每存 10 枚有 1 枚利息，最多 4 枚。每连续胜利或失败 2 场再多 1 枚，最多 3 枚。"]
+			],
+			[
+				["gem","随机散件","开局有两件散件。每个普通层结算掉落一件，第 4、8 层首领首次击败时掉两件。挑战同一首领不会额外刷出散件。"],
+				["cube","工坊  ·  B","选中魔女，点击顶部推荐装或按 1、2、3 查看配方和缺少的散件。背包成装可直接穿，点已穿戴装备可免费卸下。"],
+				["book","21 种配方","两件散件可合成进阶装备，同种也可以。点选配方查看效果，再确认合成。保留基础属性，合成后不能拆解。单人不能穿重复成装。"],
+				["sword","刺客与暴击","部分猎星和咒术会跳向同侧后排。备战时选中或拖动刺客可预览落点。普攻可暴击，暴伤 165% 表示造成 1.65 倍伤害。"]
 			]
-		][help_tab]
+		][2 if help_tab==4 else help_tab]
 		for i in 4:
 			var row=info[i]
 			var x=222+i%2*586
@@ -365,16 +383,16 @@ func guide():
 			txt(row[1],x+77,y+43,23,hue,bold)
 			paragraph(row[2],x+30,y+92,18,TEXT,504,31)
 	elif help_tab==2:
-		for i in 8:
-			var x=232+i/4*590
-			var y=285+i%4*122
+		for i in C.BONDS.size():
+			var x=232+i/5*590
+			var y=268+i%5*96
 			var hue=C.hue(i)
 			icon(C.SEALS[i],x+17,y,27,hue)
 			txt(C.BONDS[i],x+44,y,21,hue,bold)
-			txt("2  /  3  /  4 人" if i<4 else "2  /  4 人",x+114,y,17,SOFT)
-			paragraph(C.SYNERGY[i],x,y+40,17,TEXT,544,26)
-			if i%4!=3:
-				stroke(x,y+88,x+540,y+88,Color("344064"))
+			txt(C.group_goal(i)+" 人",x+114,y,17,SOFT)
+			paragraph(C.SYNERGY[i],x,y+32,16,TEXT,544,23)
+			if i%5!=4:
+				stroke(x,y+76,x+540,y+76,Color("344064"))
 	else:
 		var rows=[
 			["左键 / 拖动","选中、换位或拖放棋子"],["右键","查看棋子或商店角色"],["1 – 5","购买对应商店卡牌"],["D / L","刷新 / 锁住商店"],["F","购买经验"],["E","出售悬停或选中的魔女"],["A","用候补席补齐空位"],
@@ -386,10 +404,13 @@ func guide():
 			middle(rows[i][0],x+69,y,17,SHINE,bold)
 			txt(rows[i][1],x+161,y,18,SOFT)
 	split(800,756,560)
-	middle(["每次备战自动保存。中途退出战斗可从该层备战重新开始。","在等级面板上悬停可查看商店各费用的出现概率。","只有上阵的不同魔女计入羁绊。同名和候补席角色不重复计算。","战斗中按 C 看动作特写，按 V 换边。图鉴中按 Z 看表情，X 看动作，P 暂停，空格施法。"][help_tab],800,793,17,GOLD)
+	middle(["每次备战自动保存。中途退出战斗可从该层备战重新开始。","在等级面板上悬停可查看商店各费用的出现概率。","只有上阵的不同魔女计入羁绊。同名和候补席角色不重复计算。","战斗中按 C 看动作特写，按 V 换边。图鉴中按 Z 看表情，X 看动作，P 暂停，空格施法。","攻速为每秒普攻次数。三、四费魔女拥有独立被动，按 G 查看详情。"][help_tab],800,793,17,GOLD)
 
 func draw_modal():
 	match modal:
+		"workshop":
+			modal_frame(Rect2(48,36,1504,828),"装备工坊")
+			draw_workshop()
 		"gallery": gallery()
 		"settings": settings_panel()
 		"guide": guide()

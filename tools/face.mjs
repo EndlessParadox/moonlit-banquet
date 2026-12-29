@@ -29,8 +29,16 @@ const looks=[
  ['dd457f','700e45','ffa9c9',1.03,.957,-4.0,-.3,2,668],
  ['ac4bdc','53145e','ffb4ef',.99,1.06,-.24,.714,3,673]
 ]
-export function drawFace(id,hair,shade,closed=false,pose=0){
+export function drawFace(id,hair,shade,closed=false,pose=0,serial=id,eyeColor=""){
  let [iris,deep,fire,w,h,ang,rank,smile,eyeY]=looks[id]
+ if(eyeColor){
+  iris=eyeColor
+  deep=hex(eyeColor,'1e092e',.68)
+  fire=hex(eyeColor,serial%2?'fff09a':'bbfffd',.63)
+  ang+=((serial%5)-2)*.55
+  w*=1+((serial%7)-3)*.006
+  h*=1+((serial%3)-1)*.025
+ }
  // Different eye openings are more legible from a 37-degree board view.
  // The eyeball glints stay on the lit side of both eyes, independent of mirroring.
  w*=[1.056,1.067,1.036,1.067,1.047,1.061,1.053,1.067,1.062,1.045,1.053,1.061,1.05,1.037,1.067,1.061][id]
@@ -189,7 +197,7 @@ export function drawFace(id,hair,shade,closed=false,pose=0){
   out+=ellipse(497,891,13,3.8,'fff9f0',.95)
  }
  out+='</g></svg>'
- const label=String(id).padStart(2,'0')
+ const label=String(serial).padStart(2,'0')
  if(pose){
   out=out.replace('width="1536" height="1536" viewBox="0 0 1000 1000"','width="800" height="540" viewBox="100 420 800 540"')
   writeFileSync('source/facial/pose_'+label+'_'+pose+'.svg',out)
@@ -198,8 +206,8 @@ export function drawFace(id,hair,shade,closed=false,pose=0){
   writeFileSync('source/facial/lid_'+label+'.svg',out)
  }else{
   writeFileSync('source/facial/face_'+label+'.svg',out)
-  drawFace(id,hair,shade,true)
-  for(let e=1;e<=4;e++)drawFace(id,hair,shade,false,e)
+  drawFace(id,hair,shade,true,0,serial,eyeColor)
+  for(let e=1;e<=4;e++)drawFace(id,hair,shade,false,e,serial,eyeColor)
  }
 }
 
@@ -237,7 +245,7 @@ const sculpt=[
  [3.0,.001,.0007,-.001,1.]
 ]
 const G=(x,y,dx,dy)=>Math.exp(-((x/dx)**2+(y/dy)**2))
-export function sculptFace(id){
+export function sculptFace(id,serial=id){
  const dims=[1,.998,.982,1.017,.998,1.,.984,1.012,1.008,1.018,.996,1.022,.983,.966,.998,1.01][id]
  // Individual mandibular taper independent of the upper cranium and eye spacing.
  const fullness=[-.026,.017,-.019,.057,-.023,-.016,-.026,.036,.011,.021,-.023,.063,-.045,-.025,.017,.046][id]
@@ -257,7 +265,7 @@ export function sculptFace(id){
   }
   return [[x,y,z],'ffffff']
  })
- uvMap('source/facial/textures/face_'+String(id).padStart(2,'0')+'.png',([x,y,z])=>{
+ uvMap('source/facial/textures/face_'+String(serial).padStart(2,'0')+'.png',([x,y,z])=>{
   const side=z<.03&&y>2.097
   return [side?(x>0?.995:.005):min(.998,max(.002,x/dims+.5)),max(.001,min(.999,3.-y))]
  })

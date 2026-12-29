@@ -6,7 +6,7 @@ const INK = Color("222136")
 const DUST = Color("736f7b")
 const PAPER = Color("faf7ef")
 const GOLD = Color("b58d52")
-const ACCENTS = ["b34531","355cb1","217254","764597"]
+const ACCENTS = ["b34531","355cb1","217254","764597","148883","ad6426"]
 var index=5
 var models:Texture2D
 var normal=SystemFont.new()
@@ -39,7 +39,7 @@ func flower(x,y,r,c=GOLD):
 static func guide_x(id,side):
 	# Nocked arrows extend to the side. Keep the same 336 px head unit
 	# while giving the bow room inside each 930 px transparent cut.
-	return 570+930*side+(side-1)*(42 if id in [2,10] else 0)
+	return 570+930*side+(side-1)*(42 if C.RIG[id] in [2,10] else 0)
 
 func _draw():
 	if index<0:
@@ -92,15 +92,16 @@ func _draw():
 	label_at("三头身     ·     正交投影     ·     头饰不计入身高",2919,1740,36,DUST,normal,2)
 
 func poster():
-	draw_rect(Rect2(0,0,2560,3312),PAPER)
+	draw_rect(Rect2(0,0,3200,4800),PAPER)
 	draw_rect(Rect2(0,0,2560,223),INK)
 	label_at("魔女夜宴",96,157,132,Color("ffe3a7"),BRUSH)
 	label_at("月蚀之塔    /    魔女图鉴",714,145,52,Color("f1dfc5"),bold)
-	label_at("M O O N L I T    C O V E N",2448,132,38,Color("ebcca0"),roman,2)
-	for i in 16:
-		var col=Color(ACCENTS[i/4])
-		var x=350+(i%4)*620
-		var y=868+(i/4)*749
+	label_at("M O O N L I T    C O V E N",3088,132,38,Color("ebcca0"),roman,2)
+	for j in C.TOTAL:
+		var i=C.MEMBERS[j/5][j%5]
+		var col=Color(ACCENTS[C.HOUSE[i]])
+		var x=360+(j%5)*620
+		var y=868+(j/5)*749
 		draw_rect(Rect2(x-299,y-602,598,722),col.lerp(PAPER,.938))
 		draw_set_transform(Vector2(x,y),0,Vector2(1,.088))
 		draw_circle(Vector2(0,0),173,col.lerp(PAPER,.802))
@@ -108,8 +109,8 @@ func poster():
 		label_at("%02d"%(i+1),x-266,y-543,36,col,roman)
 		diamond(x+241,y-553,11,col,1.38)
 		label_at(C.NAMES[i],x-24,y+76,51,INK,bold,2)
-		label_at(C.BONDS[i/4]+" · "+C.BONDS[4+i%4],x+18,y+72,35,col)
+		label_at(C.BONDS[C.HOUSE[i]]+" · "+C.BONDS[C.GUARD+C.ROLE[i]],x+18,y+72,35,col)
 	if models:
 		draw_texture(models,Vector2.ZERO)
-	for i in 4:
-		draw_rect(Rect2(0+640*i,3295,640,17),Color(ACCENTS[i]))
+	for i in 6:
+		draw_rect(Rect2(0+534*i,4783,534,17),Color(ACCENTS[i]))

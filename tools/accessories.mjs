@@ -202,7 +202,14 @@ export function alleyCat(){
  })
 }
 
-export function scarf(){
+export function scarf(serial=14){
+ // Distinct faction cloth and cut on the same two-bone streamer rig.
+ const [low,high,edge,length,flare,offset]=({
+  16:['801525','ff5427','f59735',1.074,.78,.11],
+  17:['3152ac','bfe9ff','a5ffff',.81,.92,-.095],
+  24:['05425b','16e8cc','46fff0',1.025,1.13,-.023],
+  29:['911756','ffac53','ffda8c',.917,.91,.086]
+ })[serial]||['431943','b249ad','632668',1,1,0]
  // Doubled collar and two broad, independently twisted ends. ScarfRoot and
  // ScarfTip are animated in the model, following changes of direction.
  for(let layer=0;layer<2;layer++){
@@ -212,24 +219,24 @@ export function scarf(){
    const x=.374*sin(a),z=.286*cos(a)
    track.push([x,1.914-.084*layer-.087*abs(cos(a))+.049*sin(2*a+layer*3.11),z,.073,.071])
   }
-  path(track,(a,i)=>blend('431943','b249ad',.529+.24*sin(a+.297*i)+.11*cos(3*a)),11,[0,1,0])
+  path(track,(a,i)=>blend(low,high,.529+.24*sin(a+.297*i)+.11*cos(3*a)),11,[0,1,0])
  }
  for(let j of [0,1]){
   const tail=(t,w)=>{
    const flick=.125*(1-abs(w))*pow(t,12)
    const q=t-flick
    const swing=sin(q*PI)
-   const x=-.228-q*(j?.738:.902)-.072*sin(q*5.11)-w*(.114+.043*t)*t
-   const y=1.861-q*(j?.956:.681)+swing*.17+w*(.059+.069*q)-.055*sin(7.19*q+.261*j)
+   const x=-.228-q*(j?.738:.902)*length-.072*sin(q*5.11)-w*(.114+.043*t)*t
+   const y=1.861-q*(j?.956:.681)+swing*.17+w*(.059+.069*q)*flare+offset*q-.055*sin(7.19*q+.261*j)
    const z=-.211-.514*q+(.194+w*.064)*sin(5.3*q+j*.842)-.123*j+.048*w*w
    return [x,y,z]
   }
   surface(12,38,(u,v)=>{
    const w=2*u-1
-   let c=blend('481752','c166c0',.436+.286*sin(5.89*v+.229*j)+.221*w*w-.116*sin(4*w))
+   let c=blend(serial===14?'481752':low,serial===14?'c166c0':high,.436+.286*sin(5.89*v+.229*j)+.221*w*w-.116*sin(4*w))
    return [tail(v,w),c]
   },false,j===1)
-  for(let d of sides)line(arc(t=>tail(t,d),36),.008,'632668',6)
+  for(let d of sides)line(arc(t=>tail(t,d),36),.008,edge,6)
   line(arc(t=>tail(.935,t*2-1),22),.009,gold,6)
   for(let k=0;k<3;k++){
    const t=.806-k*.046

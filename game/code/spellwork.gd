@@ -1,6 +1,8 @@
 extends MeshInstance3D
 ## Short-lived, pose-sampled effects. Rewinding the gallery regenerates the same
 ## sweep at any time, including when there is no preceding rendered frame.
+const C=preload("res://code/codex.gd")
+var serial:int
 var motion
 var id:int
 var hero:bool
@@ -18,8 +20,8 @@ var emblem=0
 var enabled=true
 var channel_cache={}
 static var tracks={}
-const LIGHTS=["ffb958","92e6ff","9affe3","dfa2ff"]
-const SUN=["fffca4","edfdff","f5ff93","ffc3f9"]
+const LIGHTS=["ffb958","92e6ff","9affe3","dfa2ff","67fff0","ffd077"]
+const SUN=["fffca4","edfdff","f5ff93","ffc3f9","fff4cb","fff7be"]
 const AXES=[Vector3.RIGHT,Vector3.UP,Vector3.BACK]
 const ZERO=Vector3.ZERO
 const L="Grip_L"
@@ -27,11 +29,12 @@ const R="Grip_R"
 
 func setup(index,driver,exhibit):
 	motion=driver
-	id=index
+	serial=index
+	id=C.RIG[index]
 	hero=exhibit
-	tint=Color(LIGHTS[id/4])
-	tip=Color(SUN[id/4])
-	emblem=id/4
+	emblem=C.HOUSE[index]
+	tint=Color(LIGHTS[emblem])
+	tip=Color(SUN[emblem])
 	cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	gi_mode=GeometryInstance3D.GI_MODE_DISABLED
 	mesh=ArrayMesh.new()
@@ -110,7 +113,7 @@ func circ(p,u,v,r,width,colour,start=0.,length=TAU,count=48):
 func seal(p,x,y,r,fade,angle):
 	circ(p,x,y,r,.009,flash(tint,.82*fade))
 	circ(p,x,y,r*.863,.005,flash(tip,.83*fade))
-	var count=[8,6,5,4][emblem]
+	var count=[8,6,5,4,7,12][emblem]
 	var old=null
 	for k in count+1:
 		var t=angle+TAU*k/count
@@ -132,7 +135,7 @@ func seal(p,x,y,r,fade,angle):
 
 # Evaluate the actual imported keys once for each weapon, clip and character.
 func bone_path(bone):
-	var key="%02d/"%id+motion.clip+"/"+bone
+	var key="%02d/"%serial+motion.clip+"/"+bone
 	if tracks.has(key): return tracks[key]
 	var skeleton:Skeleton3D=motion.skeleton
 	var anim:Animation=motion.player.get_animation(motion.clip)

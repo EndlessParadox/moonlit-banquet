@@ -4,7 +4,8 @@ func _initialize():
 	var base=ProjectSettings.globalize_path("res://../source/facial/").simplify_path()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://art/eyes/"))
 	DirAccess.make_dir_recursive_absolute(base.path_join("textures"))
-	for id in 16:
+	var first=16 if OS.get_cmdline_user_args().has("new") else 0
+	for id in range(first,30):
 		var file=base.path_join("face_%02d.svg"%id)
 		if not FileAccess.file_exists(file):
 			continue

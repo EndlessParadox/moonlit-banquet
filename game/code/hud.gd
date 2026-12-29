@@ -63,6 +63,14 @@ func status_bar():
 		icon("save",607,47,19,MINT)
 		txt("已保存",624,47,15,SHINE,bold,0,-1,3)
 	var x=1122
+	if preparing:
+		var craftable=0
+		for idx in range(E.PARTS,E.COUNT):
+			craftable+=int(E.can_make(s.bag,idx))
+		var note="装备  %d   [B]"%run.bag_size()
+		tile_button(Rect2(862,24,199,48),note,"workshop",-1,"jade" if craftable else "glass","gem",18,"装备工坊  ·  B|背包中有 %d 件物品，可用 %d 种配方。选择魔女可查看三件推荐装。"%[run.bag_size(),craftable])
+		if craftable:
+			draw_circle(Vector2(1043,33),5.5,GOLD)
 	if fighting:
 		square(1036,48,"next" if paused else "pause","pause",-1,"继续战斗" if paused else "暂停  ·  空格",48,"choice" if paused else "glass")
 	tile_button(Rect2(x-50,24,98,48),str(cfg.speed)+" 倍","speed",-1,"glass","fast",17,"切换 1 / 2 / 3 倍速  ·  Tab")
@@ -78,7 +86,7 @@ func status_bar():
 
 func bond_panel():
 	var counts=run.counts()
-	var order=[0,1,2,3,4,5,6,7]
+	var order=range(C.BONDS.size())
 	order.sort_custom(func(a,b): return counts[a]>counts[b] or (counts[a]==counts[b] and a<b))
 	var active=0
 	for id in order:
@@ -86,33 +94,33 @@ func bond_panel():
 	panel(Rect2(18,111,222,377),Color("101730e9"),Color("887965"))
 	icon("magic",49,144,24,GOLD)
 	txt("阵容羁绊",72,143,21,SHINE,bold)
-	end_text("%d / 8"%active,220,144,16,MUTED)
+	end_text("%d / %d"%[active,C.BONDS.size()],220,144,16,MUTED)
 	stroke(38,171,219,171,FRAME)
-	for row in 8:
+	for row in C.BONDS.size():
 		var i=order[row]
-		var y=195+row*37.75
+		var y=190+row*30.8
 		var count=counts[i]
 		var tier=C.tier(i,count)
 		var steps=C.THRESHOLDS[i]
 		var hue=C.hue(i)
 		var goal=steps[mini(tier,steps.size()-1)]
-		var rect_row=Rect2(27,y-17,204,34)
+		var rect_row=Rect2(27,y-14,204,28)
 		var msg=C.BONDS[i]+"  ·  "+("%d / %d 人"%[count,goal] if tier==0 else C.SHORT_BOND[i][tier-1])
 		var members=[]
-		for id in 16:
+		for id in C.TOTAL:
 			if i in C.kinds(id):
 				members.append(C.NAMES[id])
-		var hint_body=C.SYNERGY[i]+"\n"+("2 / 3 / 4 人" if i<4 else "2 / 4 人")+"    "+"、".join(members)
+		var hint_body=C.SYNERGY[i]+"\n"+C.group_goal(i)+" 人"+"    "+"、".join(members)
 		var hot=region(rect_row,"bond",i,msg+"|"+hint_body)
-		var matches=hover_id in range(16) and i in C.kinds(hover_id)
+		var matches=hover_id in range(C.TOTAL) and i in C.kinds(hover_id)
 		if tier or hot or matches:
 			box(rect_row,col(hue,.183 if hot else .10),col(hue,.51 if matches or hot else .16),6)
 		var tone=hue if count>0 or hot else Color("7585a4")
 		icon(C.SEALS[i],49,y,22,tone)
 		txt(C.BONDS[i],70,y,17,tone,bold)
 		for j in steps.size():
-			var xx=128+j*12
-			diamond(xx,y,3.9,hue if count>=steps[j] else Color("45516e"),1.23)
+			var xx=119+j*11
+			diamond(xx,y,3.3,hue if count>=steps[j] else Color("45516e"),1.23)
 		end_text("%d / %d"%[count,goal],216,y,16,hue if tier>0 else (SOFT if count else DIM),bold)
 	panel(Rect2(18,502,222,124),Color("101730ed"),Color("887965"))
 	icon("gem",49,532,23,GOLD)
@@ -150,12 +158,43 @@ func progress_dots(x,y):
 		if j+1==s.stage:
 			draw_arc(Vector2(cx,y),8.7,0,TAU,22,col(GOLD,.55),1.,true)
 
+func draw_jump_route():
+	var plan=predicted_jump()
+	if plan.is_empty(): return
+	var center=board.project(Stage.point(plan.land))
+	var target=board.project(Stage.point(plan.target))
+	var start=board.project(Stage.point(plan.from))
+	var hue=Color("ffca89")
+	var count=clampi(roundi(center.distance_to(start)/17.),8,35)
+	for i in range(2,count):
+		var t=i/float(count)
+		var p=start.lerp(center,t)
+		p.x+=(-1. if center.x>800. else 1.)*sin(PI*t)*32.
+		var size=2.25+.7*sin(13.*t-6.*tm)
+		draw_circle(p,size+1.35,Color("1a1120bd"))
+		draw_circle(p,size,hue)
+	var w=32.+1.6*sin(4.*tm)
+	ellipse(center,w,w*.54,Color("1a1223"),5.)
+	ellipse(center,w,w*.54,hue,2.3)
+	glow(center.x,center.y,48,25,col(hue,.27))
+	icon("sword",center.x,center.y,23,SHINE)
+	box(Rect2(center.x-27,center.y-51,54,23),Color("171328ec"),COPPER,5)
+	middle("落点",center.x,center.y-40,14,SHINE,bold)
+	var dir=center.direction_to(target)
+	var arrow=target-dir*31.
+	var ortho=dir.orthogonal()
+	for side in [-1,1]:
+		var tail=arrow-dir*11.+ortho*7.*side
+		ray(arrow,tail,OBSIDIAN,5.)
+		ray(arrow,tail,ROSE,2.8)
+
 func draw_ranks():
+	draw_jump_route()
 	for p in board.people.values():
 		if not p.visible or p.hidden_by_drag:
 			continue
 		var at=board.project(p.position)
-		if p.id<16:
+		if p.id<C.TOTAL:
 			var slot=board.index[p.uid]
 			if slot==selected or slot==hover_slot:
 				var upper=board.project(p.position+Vector3.UP*p.height)
@@ -164,9 +203,15 @@ func draw_ranks():
 				box(Rect2(upper.x-w*.5,upper.y-34,w,26),Color("101327ec"),COPPER,6)
 				middle(text,upper.x,upper.y-22,16,SHINE,bold)
 			star_row(at.x,at.y+19,p.star,13,GOLD,true)
+			var gear=s.slots[slot].gear
+			for j in gear.size():
+				var gx=at.x+21.+j*14
+				draw_circle(Vector2(gx,at.y+21),7.7,OBSIDIAN)
+				icon(E.icon_of(gear[j]),gx,at.y+21,11,E.color(gear[j]))
+			if p.id in C.ASSASSINS: icon("sword",at.x-23,at.y+19,16,ROSE)
 			if slot in s.moon:
-				icon("moon",at.x+35,at.y+12,17,ACCENT)
-		elif p.id>=22:
+				icon("moon",at.x-41,at.y+17,17,ACCENT)
+		elif p.id>=C.TOTAL+6:
 			var q=board.project(p.position+Vector3.UP*p.height)
 			icon("crown",q.x,maxf(14.,q.y-12),24,GOLD)
 
@@ -205,37 +250,46 @@ func round_detail():
 		middle("%d 连%s    +%d 金币"%[absi(s.streak),"胜" if s.streak>0 else "败",run.streak_bonus()],1471,471,16,GOLD,bold,180)
 	else:
 		middle("月辉格  ·  初始法力 +25",1471,471,15,ACCENT,bold,184)
-	middle("空格键开战",1471,505,15,MUTED)
+	middle("B  装备工坊   ·   空格开战",1471,505,15,MINT,bold,190)
 
 func selected_detail(slot):
 	var u=s.slots[slot]
 	var id=u.id
-	var h=C.hue(id/4)
+	var h=C.hue(C.HOUSE[id])
 	badge(id,Rect2(1377,132,65,67),u.star)
 	txt(C.NAMES[id],1454,148,21,SHINE,bold,0,111)
 	txt(C.ALIAS[id],1454,181,16,SOFT,sans,0,111)
-	bond_tag(bond_tag(1378,232,id/4,14)+7,232,4+id%4,14)
-	var metrics=[["heart",str(C.stat(id,u.star,0)),ROSE],["sword",str(C.stat(id,u.star,1)),GOLD],["target",str(C.STATS[id][3])+" 格",SOFT]]
+	bond_tag(bond_tag(1378,220,C.HOUSE[id],14)+7,220,C.GUARD+C.ROLE[id],14)
+	var q=C.profile(id,u.star,u.gear)
+	var metrics=[["heart",str(q.hp),ROSE],["sword",str(q.atk),GOLD],["target",str(q.reach)+" 格",SOFT]]
 	for i in 3:
 		var m=metrics[i]
 		var x=1387+[0,72,135][i]
-		icon(m[0],x,276,18,m[2])
-		txt(m[1],x+13,276,15,TEXT,bold)
-	stroke(1379,299,1563,299,FRAME)
-	txt(C.SPELLS[id],1380,326,18,h,bold)
-	paragraph(C.EFFECT[id],1380,359,15,SOFT,180,22)
-	if slot in s.moon:
-		middle("月辉格  ·  法力 +25",1471,465,15,ACCENT,bold)
+		icon(m[0],x,256,18,m[2])
+		txt(m[1],x+13,256,15,TEXT,bold)
+	middle("攻速 %.2f   暴击 %d%%   暴伤 %d%%"%[q.rate,q.crit,q.cdmg],1471,285,14,MINT,bold,194)
+	stroke(1379,306,1563,306,FRAME)
+	txt(C.SPELLS[id],1380,329,18,h,bold)
+	end_text("刺客" if id in C.ASSASSINS else "主动",1562,329,14,ROSE if id in C.ASSASSINS else MUTED)
+	paragraph(C.EFFECT[id],1380,354,14,SOFT,183,19)
+	region(Rect2(1378,311,185,96),"gallery",id,unit_tooltip(id,u.star,u.gear))
+	if P.TRAITS.has(id):
+		var passive=P.TRAITS[id]
+		middle("被动  ·  "+passive[0],1471,427,15,MINT,bold,186)
+		region(Rect2(1378,413,185,29),"gallery",id,passive[0]+"|"+passive[1]+"\n点击查看图鉴")
+	elif slot in s.moon:
+		middle("月辉格  ·  法力 +25",1471,427,15,ACCENT,bold)
 	elif slot>=21:
-		middle("候补席  ·  未上阵",1471,465,15,MUTED)
-	tile_button(Rect2(1379,485,184,43),"出售  +%d  [E]"%C.sell(id,u.star),"sell",slot,"sale","coin",16,"出售 %s|原价收回金币，无法撤销。"%C.NAMES[id])
+		middle("候补席  ·  未上阵",1471,427,15,MUTED)
+	tile_button(Rect2(1379,445,184,35),"推荐装备   %d/3   [B]"%Builds.equipped_count(u),"workshop",-1,"normal","gem",15,"推荐装备  ·  "+C.NAMES[id]+"|"+Builds.summary(id)+"\n已穿推荐装 %d 件，已用装备位 %d / 3。\n打开工坊查看推荐理由和合成配方。"%[Builds.equipped_count(u),u.gear.size()])
+	tile_button(Rect2(1379,488,184,39),"出售  +%d  [E]"%C.sell(id,u.star),"sell",slot,"sale","coin",16,"出售 %s|全额返还金币和装备，无法撤销。"%C.NAMES[id])
 
 func enemy_detail(i):
 	var f=enemy_list[i]
 	icon("crown" if f.boss else "cross",1392,146,25,ROSE)
 	txt("首领" if f.boss else "敌方棋子",1416,146,18,ROSE,bold)
 	square(1546,146,"close","blank",-1,"取消选择",30,"faint")
-	middle(C.FOES[f.id-16],1471,209,35,SHINE,BRUSH,182)
+	middle(C.FOES[f.id-C.TOTAL],1471,209,35,SHINE,BRUSH,182)
 	stroke(1381,245,1561,245,FRAME)
 	var items=[["heart","生命",f.hp],["sword","攻击",f.atk],["target","射程",str(f.reach)+" 格"],["zap","初始法力",f.mana]]
 	for j in items.size():
@@ -245,15 +299,26 @@ func enemy_detail(i):
 		end_text(str(items[j][2]),1558,y,17,TEXT,bold)
 	stroke(1380,429,1562,429,FRAME)
 	middle("敌方技能",1471,458,16,MUTED)
-	middle(C.FOE_SPELLS[f.id-16],1471,497,19,ROSE,bold,182)
+	middle(C.FOE_SPELLS[f.id-C.TOTAL],1471,497,19,ROSE,bold,182)
 
 func xp_tip():
 	var odds=C.RECRUIT[s.level-3]
 	return "队伍等级 %d   ·   招募概率|1 费  %d%%       2 费  %d%%\n3 费  %d%%       4 费  %d%%\n每场战斗后获得 2 点经验，等级越高越容易招募高费魔女。"%[s.level,odds[0],odds[1],odds[2],odds[3]]
 
-func unit_tooltip(id,rank=1):
-	var price=C.COST[id]
-	var msg="%s   ·   %s   ·   %d 费|生命 %d    攻击 %d    射程 %d 格\n%s    %s\n%s"%[C.ALIAS[id],C.NAMES[id],price,C.stat(id,rank,0),C.stat(id,rank,1),C.STATS[id][3],C.BONDS[id/4],C.BONDS[4+id%4],C.SPELLS[id]+"    "+C.EFFECT[id]]
+func unit_tooltip(id,rank=1,gear=[]):
+	var q=C.profile(id,rank,gear)
+	var traits=C.BONDS[C.HOUSE[id]]+"   ·   "+C.BONDS[C.GUARD+C.ROLE[id]]
+	var msg="%s   ·   %s   ·   %d 费|生命 %d    攻击 %d    射程 %d 格    法力 %d\n"%[C.ALIAS[id],C.NAMES[id],C.COST[id],q.hp,q.atk,q.reach,q.mana]
+	msg+=C.attributes(q)+"\n"+traits+("   ·   近战刺客，开局跳后排" if id in C.ASSASSINS else "")+"\n"
+	msg+=C.SPELLS[id]+"    "+C.EFFECT[id]
+	if P.TRAITS.has(id):
+		var info=P.TRAITS[id]
+		msg+="\n被动  ·  "+info[0]+"    "+info[1]
+	msg+="\n推荐  ·  "+Builds.summary(id)
+	if gear:
+		var labels=[]
+		for item in gear: labels.append(E.name_of(item))
+		msg+="\n装备  ·  "+"   ".join(labels)
 	return msg
 
 func bench_and_shop():
@@ -292,7 +357,7 @@ func draw_bench():
 		var unit=s.slots[slot]
 		var r=Rect2(BENCH_X+i*BENCH_GAP,650,121,56)
 		var x=r.position.x
-		var hot=region(r,"slot",slot,unit_tooltip(unit.id,unit.star) if unit else "候补席|可拖入一位魔女。候补席不计入战斗与羁绊。")
+		var hot=region(r,"slot",slot,unit_tooltip(unit.id,unit.star,unit.gear) if unit else "候补席|可拖入一位魔女。候补席不计入战斗与羁绊。")
 		var picked=selected==slot
 		var edge=GOLD if picked else (ACCENT if hot or is_drag else Color("617092"))
 		box(r,Color("334468") if hot else Color("121a36dd"),edge,7,2 if picked else 1)
@@ -302,7 +367,7 @@ func draw_bench():
 			var rank=unit.star
 			var id=unit.id
 			var hue=Color(C.COLORS[C.COST[id]-1])
-			box(Rect2(x+2,652,51,52),INK.lerp(C.hue(id/4),.29),Color.TRANSPARENT,6)
+			box(Rect2(x+2,652,51,52),INK.lerp(C.hue(C.HOUSE[id]),.29),Color.TRANSPARENT,6)
 			portrait(id,Rect2(x+3,653,50,50),.517)
 			middle(C.NAMES[id],x+86,668,15,TEXT,bold,61)
 			star_row(x+86,690,rank,13,GOLD)
@@ -323,7 +388,7 @@ func draw_card(i):
 	var own=run.copies(id)
 	var count=C.COST[id]
 	var hue=Color(C.COLORS[count-1])
-	var color=C.hue(id/4)
+	var color=C.hue(C.HOUSE[id])
 	var available=count<=s.gold and own<9
 	var allow_merge=rank>1
 	var hover=region(r,"card",i,unit_tooltip(id)+"\n右键查看图鉴")
@@ -343,10 +408,12 @@ func draw_card(i):
 	gradient(Rect2(x+3,y+4,9,119),bg,col(bg,0.),false)
 	var cx=x+127
 	txt(C.NAMES[id],cx,y+29,22,TEXT if available else MUTED,bold,0,108)
-	icon(C.SEALS[id/4],cx+9,y+66,18,color)
-	txt(C.BONDS[id/4],cx+26,y+66,16,color,bold)
-	icon(C.SEALS[4+id%4],cx+9,y+96,18,C.hue(4+id%4))
-	txt(C.BONDS[4+id%4],cx+26,y+96,16,SOFT)
+	icon(C.SEALS[C.HOUSE[id]],cx+9,y+66,18,color)
+	txt(C.BONDS[C.HOUSE[id]],cx+26,y+66,16,color,bold)
+	icon(C.SEALS[C.GUARD+C.ROLE[id]],cx+9,y+96,18,C.hue(C.GUARD+C.ROLE[id]))
+	txt(C.BONDS[C.GUARD+C.ROLE[id]],cx+26,y+96,16,SOFT)
+	if id in C.ASSASSINS:
+		txt("刺客",cx+72,y+96,15,ROSE,bold)
 	box(Rect2(x+6,y+6,48,30),Color("13182bf5"),col(hue,.77),6)
 	icon("coin",x+20,y+21,16,GOLD if available else ROSE)
 	middle(str(count),x+39,y+21,17,GOLD if available else ROSE,bold)
@@ -381,7 +448,7 @@ func draw_combat_bars():
 		if u.hp<=0:
 			continue
 		var actor=board.combatants[u.idx]
-		var point=board.project(actor.position+Vector3.UP*actor.height*.925)
+		var point=board.project(actor.position+Vector3.UP*(actor.height*.925+actor.model.position.y))
 		var x=clampf(point.x,306,1294)
 		var y=maxf(85,point.y-17)
 		var w=96 if u.boss else 74
@@ -415,7 +482,7 @@ func draw_combat_bars():
 	for actor in board.combatants:
 		if actor.death>=0. or not actor.visible:
 			continue
-		var focus=board.project(actor.position+Vector3.UP*actor.height*.635)
+		var focus=board.project(actor.position+Vector3.UP*(actor.height*.635+actor.model.position.y))
 		marker_boxes.append(Rect2(focus-Vector2(25,15),Vector2(50,30)))
 
 func spell_panel():
@@ -441,8 +508,8 @@ func spell_panel():
 		for j in mini(5,events_log.size()):
 			var row=events_log[j]
 			var y=304+j*48
-			var h=C.hue(row.id/4) if row.id<16 else ROSE
-			icon(C.SEALS[row.id/4] if row.id<16 else "cross",1391,y,19,h)
+			var h=C.hue(C.HOUSE[row.id]) if row.id<C.TOTAL else ROSE
+			icon(C.SEALS[C.HOUSE[row.id]] if row.id<C.TOTAL else "cross",1391,y,19,h)
 			txt(row.text,1412,y,16,h,bold,0,143)
 			txt(C.fullname(row.id),1412,y+21,13,MUTED)
 			end_text("%.1fs"%row.time,1561,y+21,13,MUTED,roman)
@@ -453,7 +520,7 @@ func spell_panel():
 func close_view():
 	var actor=board.combatants[board.watching]
 	var id=actor.id
-	var hue=C.hue(id/4)
+	var hue=C.hue(C.HOUSE[id])
 	var port=board.feed
 	var area=Rect2(1368,284,206,212)
 	var hot=region(area,"lens_zoom",-1,"点击切换面部与全身|此处同步显示场上角色的实时动作。点击下方战斗统计的头像即可换人。")
@@ -475,10 +542,10 @@ func live_stats():
 	rect(0,706,1600,194,Color("0b132dfb"))
 	stroke(39,705,1561,705,Color("695e61"))
 	txt("战斗统计",41,677,23,SHINE,bold)
-	var keys=["damage","taken","healing","guarded"]
-	for j in 4:
+	var keys=["damage","taken","healing","guarded","criticals","passives"]
+	for j in keys.size():
 		var key=keys[j]
-		tile_button(Rect2(183+102*j,657,94,36),["伤害","承伤","治疗","护盾"][j],"stats",key,"choice" if key==metric else "faint","",16)
+		tile_button(Rect2(183+102*j,657,94,36),["伤害","承伤","治疗","护盾","暴击","被动"][j],"stats",key,"choice" if key==metric else "faint","",16)
 	end_text("点头像看特写  ·  C 切换  　 空格 暂停    ·    V 换边    ·    Tab 切换倍速",1553,677,16,SOFT)
 	var table=sim.leaderboard()
 	table.sort_custom(func(a,b):return a[metric]>b[metric] or (a[metric]==b[metric] and a.idx<b.idx))
@@ -487,17 +554,26 @@ func live_stats():
 		var row=table[j]
 		var x=52+j%4*386
 		var y=728+j/4*78
-		var h=C.hue(row.id/4)
+		var h=C.hue(C.HOUSE[row.id])
 		var frame=Rect2(x,y,57,56)
 		var live=fighting and row.idx==board.watching
 		var hot=false
 		if fighting and sim.units[row.idx].hp>0:
-			hot=region(frame.grow(4),"follow_live",row.idx,"查看"+C.NAMES[row.id]+"的实时动作")
+			hot=region(frame.grow(4),"follow_live",row.idx,C.NAMES[row.id]+"  ·  点击查看实时动作|"+combat_detail(row))
 		badge(row.id,frame,row.star,hot or live)
 		if live: box(frame.grow(3),Color.TRANSPARENT,GOLD,7,2)
 		txt(C.NAMES[row.id],x+78,y+13,17,TEXT,bold)
 		end_text(str(row[metric]),x+331,y+13,19,h,bold)
 		gauge(Rect2(x+77,y+37,254,12),row[metric]/float(highest),h)
+
+func combat_detail(row):
+	var desc="施法 %d 次   ·   击败 %d 名敌人"%[row.casts,row.kills]
+	if row.has("criticals"):
+		desc+="\n暴击 %d 次   ·   被动 %d 次   ·   跳跃 %d 次"%[row.criticals,row.passives,row.jumps]
+	if P.TRAITS.has(row.id):
+		var feature=P.TRAITS[row.id]
+		desc+="\n"+feature[0]+"   "+feature[1]
+	return desc
 
 func draw_result():
 	if s.phase=="reward":
@@ -525,22 +601,30 @@ func draw_result():
 	txt("战斗记录",697,150,25,SHINE,bold)
 	txt("%.1f 秒"%s.last.time,838,152,17,MUTED)
 	var rows=s.last.table
+	var details=rows[0].has("criticals")
+	var extra=details and detail_stats
+	if details:
+		tile_button(Rect2(1092,127,201,44),"查看伤害与治疗" if extra else "查看触发次数","breakdown",-1,"choice" if extra else "normal","target",16,"战斗明细|切换伤害与触发次数。悬停在魔女所在行可查看她的详细记录。")
+	var labels=["暴击","被动","跳跃","施法"] if extra else ["伤害","承伤","治疗","护盾"]
+	var keys=["criticals","passives","jumps","casts"] if extra else ["damage","taken","healing","guarded"]
 	for j in 4:
-		end_text(["伤害","承伤","治疗","护盾"][j],990+j*104,218,16,[GOLD,ROSE,MINT,ACCENT][j],bold)
+		end_text(labels[j],990+j*104,218,16,[GOLD,ROSE,MINT,ACCENT][j],bold)
 	txt("上阵魔女",699,218,16,SOFT)
 	stroke(697,243,1303,243,FRAME)
 	var height=52
 	for i in rows.size():
 		var row=rows[i]
 		var y=273+height*i
-		if i%2==0:
-			box(Rect2(690,y-24,626,48),Color("7581c712"),Color.TRANSPARENT,4)
+		var line=Rect2(690,y-24,626,48)
+		var hover=region(line,"",row.idx,C.NAMES[row.id]+"   ·   "+C.SPELLS[row.id]+"|"+combat_detail(row))
+		if i%2==0 or hover:
+			box(line,Color("7581c738") if hover else Color("7581c712"),Color.TRANSPARENT,4)
 		badge(row.id,Rect2(698,y-20,41,41))
 		txt(C.NAMES[row.id],752,y,17,TEXT,bold)
 		star_row(853,y,row.star,12)
 		for j in 4:
-			var number=row[["damage","taken","healing","guarded"][j]]
-			end_text(str(number),990+j*104,y,17,(GOLD if i==0 and j==0 else SOFT) if number>0 else DIM,bold)
+			var number=row.get(keys[j],0)
+			end_text(str(number),990+j*104,y,17,(GOLD if not extra and i==0 and j==0 else SOFT) if number>0 else DIM,bold)
 	if rows.size() and rows.size()<6:
 		var row=rows[0]
 		var y=290+height*rows.size()
@@ -571,7 +655,13 @@ func draw_round_info(cx):
 	middle("经验  +2"+"    ·    升至 %d 级"%s.level if p.level_up else ("经验  +2" if s.level<8 else "已达最高等级"),cx,620,19,ACCENT,bold)
 	middle("剩余烛火  %d / %d"%[s.hp,C.BASE_LIFE[s.difficulty]],cx,671,17,TEXT,bold)
 	gauge(Rect2(cx-128,698,256,11),s.hp/float(C.BASE_LIFE[s.difficulty]),ROSE if p.damage else GOLD)
-	middle("首领未败，调整阵容再战" if p.repeat else ("已自动保存" if save_ok else "进度未保存"),cx,754,15,MUTED)
+	if p.get("loot",[]):
+		var names=[]
+		for item in p.loot: names.append(E.name_of(item))
+		middle("散件掉落   ·   "+"  +  ".join(names),cx,739,18,MINT,bold,277)
+		middle("备战时按 B 合成或穿戴",cx,769,15,SOFT)
+	else:
+		middle("首领未败，调整阵容再战" if p.repeat else ("已自动保存" if save_ok else "进度未保存"),cx,754,15,MUTED)
 
 func draw_end_info(cx):
 	icon("trophy" if s.hp>0 else "candle",cx,351,49,GOLD if s.hp>0 else ROSE)
@@ -583,7 +673,7 @@ func draw_end_info(cx):
 	split(cx,619,235)
 	if s.best_unit>=0:
 		middle("单场最高伤害",cx,666,17,MUTED)
-		middle("%s    ·    %d"%[C.NAMES[s.best_unit],s.best_damage],cx,706,23,C.hue(s.best_unit/4),bold)
+		middle("%s    ·    %d"%[C.NAMES[s.best_unit],s.best_damage],cx,706,23,C.hue(C.HOUSE[s.best_unit]),bold)
 	middle("最高分    %d"%store.data.best[s.difficulty],cx,756,16,SOFT)
 
 func reward_screen():
@@ -617,14 +707,14 @@ func display_tip():
 		if hover_slot>=0:
 			var p=s.slots[hover_slot]
 			if p:
-				msg=unit_tooltip(p.id,p.star)
+				msg=unit_tooltip(p.id,p.star,p.gear)
 			elif hover_slot in s.moon:
 				msg="月辉格|此处的魔女开战时额外获得 25 点法力。"
 				if 5 in s.relics:
 					msg+="月光琥珀还使她的攻击力提高 15%。"
 		else:
 			var f=enemy_list[-hover_slot-1]
-			msg="%s   ·   %s|生命 %d   攻击 %d   射程 %d 格\n点击查看详细情报。"%[C.FOES[f.id-16],C.FOE_SPELLS[f.id-16],f.hp,f.atk,f.reach]
+			msg="%s   ·   %s|生命 %d   攻击 %d   射程 %d 格\n点击查看详细情报。"%[C.FOES[f.id-C.TOTAL],C.FOE_SPELLS[f.id-C.TOTAL],f.hp,f.atk,f.reach]
 	if msg!=tip_id:
 		tooltip_age=0.
 		tip_id=msg

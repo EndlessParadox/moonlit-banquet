@@ -7,7 +7,7 @@ class FacePlate:
 	var eye=2.335
 	func _draw():
 		var id=index
-		var hue=Color(ACCENTS[id/4])
+		var hue=Color(ACCENTS[C.HOUSE[id]])
 		var center=1500.
 		draw_rect(Rect2(0,0,3000,1800),Color("f9f6f0"))
 		draw_rect(Rect2(0,0,3000,13),hue)
@@ -60,9 +60,9 @@ func produce():
 		if a.is_valid_int():
 			ids.append(int(a))
 	if ids.is_empty():
-		ids=range(16)
+		ids=range(C.TOTAL)
 	camera.position=Vector3(0,0,10)
-	var eye_y=[666,668,660,668,659,667,669,668,660,664,662,674,663,672,668,673]
+	var eye_y=[666,668,660,668,659,667,669,668,660,664,662,674,663,672,668,673,660,667,674,672,668,668,668,664,669,663,659,660,673,662]
 	for id in ids:
 		var meshes=[]
 		var extent=.57

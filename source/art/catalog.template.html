@@ -30,7 +30,7 @@ h1,h2,p,figure{margin:0}
 .school{margin-bottom:16px}
 .school h2{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--tint);font-weight:600;margin-bottom:8px}
 .school h2:after{flex:1;content:"";border-top:1px solid var(--line)}
-.school>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.school>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
 .unit{font-size:13px;display:grid;gap:5px;justify-items:center;color:#625b5b}
 .unit img{width:100%;aspect-ratio:1;background:var(--pale);border-radius:7px;display:block;object-fit:cover;border:1px solid #0000000d}
 .unit[aria-pressed="true"] img,.unit:hover img{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--tint)}
@@ -74,7 +74,7 @@ dialog .bar button{border:1px solid #9d956b;border-radius:5px;padding:7px 17px;c
 #full.zoom{cursor:zoom-out}
 #full.zoom img{width:auto;height:auto;max-width:none}
 @media(max-width:1050px){main{grid-template-columns:234px minmax(0,1fr);gap:23px}.band{min-height:76px}.logo{font-size:29px}.ed{display:none}.unit{font-size:11px}.school>div{gap:8px}aside{padding-right:18px}#viewer{flex-direction:column}#alias{display:none}.tabs{gap:4px 14px}.paper{height:clamp(340px,49vw,680px)}.note{font-size:13px}}
-@media(max-width:740px){.band{gap:10px;flex-wrap:wrap;justify-content:space-between;padding-block:13px}nav{margin-left:0;gap:7px 13px;font-size:12px}.logo{font-size:27px}main{display:flex;flex-direction:column;margin-top:12px;gap:10px}.intro,.sideNote,.school h2{display:none}aside{border:0;padding:0;overflow:auto;margin:0 -5px;padding:0 5px}#roster{width:max-content;display:flex;gap:16px}.school{width:213px;margin:5px 0 0}.unit span{margin-top:0}.identity{gap:6px}.pager{gap:4px}.pager button{width:31px;height:34px}.pager .file{height:34px;padding:0 7px;font-size:12px}#latin{display:none}h1{font-size:32px}#number{font-size:18px}#tags{font-size:12px;margin:6px 0 10px}.tabs{font-size:13px;gap:4px 14px;margin-bottom:10px}.tabs button{height:32px}.paper{min-height:220px;height:62vw}.note{display:block}.note b{display:block}dialog .bar{gap:7px;font-size:12px;padding:10px 6px}dialog .bar button{padding:7px 10px}}
+@media(max-width:740px){.band{gap:10px;flex-wrap:wrap;justify-content:space-between;padding-block:13px}nav{margin-left:0;gap:7px 13px;font-size:12px}.logo{font-size:27px}main{display:flex;flex-direction:column;margin-top:12px;gap:10px}.intro,.sideNote,.school h2{display:none}aside{border:0;padding:0;overflow:auto;margin:0 -5px;padding:0 5px}#roster{width:max-content;display:flex;gap:16px}.school{width:272px;margin:5px 0 0}.unit span{margin-top:0}.identity{gap:6px}.pager{gap:4px}.pager button{width:31px;height:34px}.pager .file{height:34px;padding:0 7px;font-size:12px}#latin{display:none}h1{font-size:32px}#number{font-size:18px}#tags{font-size:12px;margin:6px 0 10px}.tabs{font-size:13px;gap:4px 14px;margin-bottom:10px}.tabs button{height:32px}.paper{min-height:220px;height:62vw}.note{display:block}.note b{display:block}dialog .bar{gap:7px;font-size:12px;padding:10px 6px}dialog .bar button{padding:7px 10px}}
 #viewer.comparing{flex-direction:column;max-width:min(100%,clamp(660px,calc(131dvh - 501px),1260px));margin:auto;gap:0;min-height:0}
 .comparing .paper{height:auto;min-height:0;aspect-ratio:var(--reference-ratio,3.24)}
 .comparing figure:nth-child(2) .paper{aspect-ratio:2.56}
@@ -105,6 +105,15 @@ dialog .bar button{border:1px solid #9d956b;border-radius:5px;padding:7px 17px;c
 .editions a:hover{text-decoration:underline}
 .editions strong{color:var(--ink);font-weight:600;letter-spacing:.06em}
 @media(max-width:740px){.editions{font-size:12px;gap:8px 14px;padding:0 0 12px}.editions strong{width:100%}}
+#tactics{font-size:14px;line-height:1.85;padding:13px 18px 14px;border:1px solid var(--line);border-radius:10px;background:#fff8;margin:0 0 15px}
+#tactics p{margin:5px 0 0}
+#tactics b{color:var(--accent);margin-right:12px}
+#tactics .numbers{display:flex;flex-wrap:wrap;gap:0 18px;font-size:13px;font-weight:600}
+#tactics .numbers span{white-space:nowrap}
+#features button[hidden],.tabs button[hidden]{display:none}
+#features{gap:5px 20px}
+@media(min-width:741px){.right{align-self:start;position:sticky;top:18px}aside{align-self:start}}
+@media(max-width:1000px){.unit span{font-size:12px}.school>div{gap:7px}.tabs{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -114,28 +123,28 @@ dialog .bar button{border:1px solid #9d956b;border-radius:5px;padding:7px 17px;c
 <nav><button id="play" hidden>▶ 全员演示</button><a href="面部索引_00.png" target="_blank">正面索引</a><a href="面部索引_35.png" target="_blank">斜侧索引</a><a href="面部索引_90.png" target="_blank">侧面索引</a><a href="全员图鉴.png" target="_blank">全员图鉴 ↗</a></nav>
 </div></header>
 <main>
-<aside><div class="intro">角色目录<span>16 / 16</span></div><div id="roster"></div>
+<aside><div class="intro">角色目录<span>30 / 30</span></div><div id="roster"></div>
 <div class="sideNote"><div><a href="设定/dawn.png" target="_blank">灰烬与辉月原稿 ↗</a><a href="设定/dusk.png" target="_blank">森语与暮鸦原稿 ↗</a></div>
 <p>← → 切换角色　·　数字 1–8 看图版</p><p>9 动作　 0 脸型　 E 表情<br>点图放大，再点查看原始尺寸。</p></div></aside>
 <section class="right">
 <div class="identity"><span id="number"></span><h1 id="name"></h1><span id="latin"></span><span id="alias"></span><div class="pager"><button data-step="-1" aria-label="上一位">←</button><button data-step="1" aria-label="下一位">→</button><a href="#" id="glb" download class="file">模型 GLB ↓</a></div></div>
-<div id="tags"></div><div class="tabstrip" id="features" aria-label="脸型和动作"></div><div class="tabs" id="tabs" aria-label="模型和设定"></div>
+<div id="tags"></div><div class="tabstrip" id="features" aria-label="战术和动作"><button id="profile" aria-controls="tactics" aria-expanded="false">战术资料 ＋</button></div><div id="tactics" hidden></div><div class="tabs" id="tabs" aria-label="模型和设定"></div>
 <div id="viewer" aria-live="polite"></div>
 <div class="editions" id="editions" hidden><strong>1.0 与 1.1 实机对比</strong><a href="版本对照/脸型转面对照.mp4" target="_blank">▶ 同步转面 24 秒</a><a href="版本对照/版本脸型对照.png" target="_blank">四人总览 ↗</a><a id="group" target="_blank">本阵营正面 ↗</a><a href="版本对照/下颌截面测量.csv" download>截面数据 CSV ↓</a></div>
 <div class="note"><b id="heading">比例说明</b><span id="help">靴底至颅顶为 3 个头长，帽子、角和发饰另计。建模参考是设计稿，实机头部和全身三视图均由游戏内同一模型正交渲染。</span></div>
 </section></main>
 <dialog id="light"><div class="bar"><span id="label"></span><button data-step="-1">上一位</button><button data-step="1">下一位</button><button id="ratio">原始尺寸</button><button id="close">关闭 ×</button></div><div id="full"><img id="photo" alt=""></div></dialog>
-<dialog id="film" aria-label="全员动作展示"><div class="bar"><span>魔女夜宴　 /　 实机动作集</span><button data-school="0">灰烬</button><button data-school="1">辉月</button><button data-school="2">森语</button><button data-school="3">暮鸦</button><a download href="全员动作展示.mp4">下载 MP4</a><button id="stopFilm">关闭 ×</button></div><video id="movie" controls playsinline preload="none"></video></dialog>
+<dialog id="film" aria-label="全员动作展示"><div class="bar"><span>魔女夜宴　 /　 实机动作集</span><button data-school="0">灰烬</button><button data-school="1">辉月</button><button data-school="2">森语</button><button data-school="3">暮鸦</button><button data-school="4">潮汐</button><button data-school="5">星砂</button><a download href="全员动作展示.mp4">下载 MP4</a><button id="stopFilm">关闭 ×</button></div><video id="movie" controls playsinline preload="none"></video></dialog>
 <script>
 'use strict'
 const list=@@INDEX@@
 const $=s=>document.querySelector('#'+s)
 const tabs=['建模参考','实机头部','实机全身','设计对照','原画三视图','透明底','360° 转台','面部特写','动作演示','脸型对照','面部表情']
 const dirs=['建模参考','头部三视图','三视图',null,'原画三视图','透明底',null,'面部特写','动作演示','脸型对照','面部表情']
-const colors=['#ae402e','#345796','#237356','#744091']
-const wash=['#eed4cb','#d2dfec','#cce5d4','#e9d6ec']
-const schools=['灰烬','辉月','森语','暮鸦']
-const labels=['设计稿 · 上排头部，下排全身','头部正交图 · 0° / 90° / 180°','全身正交图 · 0° / 90° / 180°','','造型与配色设计','透明背景 PNG · 棋盘格仅用于预览','同阵营 4 位角色 · 360° 同步旋转','正面、35° 和正侧面 · 同比例面部特写','实机动作演示 · 8 段 / 12 秒 / 30 帧每秒','仅对照本轮脸型修订 · 上排为修前，下排为修后','正面六种表情 · 实机模型']
+const colors=['#ae402e','#345796','#237356','#744091','#067576','#965515']
+const wash=['#eed4cb','#d2dfec','#cce5d4','#e9d6ec','#cdece7','#f8e4c2']
+const schools=['灰烬','辉月','森语','暮鸦','潮汐','星砂']
+const labels=['设计稿 · 上排头部，下排全身','头部正交图 · 0° / 90° / 180°','全身正交图 · 0° / 90° / 180°','','造型与配色设计','透明背景 PNG · 棋盘格仅用于预览','同阵营 5 位角色 · 360° 同步旋转','正面、35° 和正侧面 · 同比例面部特写','实机动作演示 · 8 段 / 12 秒 / 30 帧每秒','仅对照早期脸型修订 · 上排为修前，下排为修后','正面六种表情 · 实机模型']
 let selected=5,current=9,large=0
 const info=[$('heading').textContent,$('help').textContent]
 const notes={
@@ -157,19 +166,22 @@ if(hasFilm){
  $('film').onclose=()=>movie.pause()
  const chapters=document.querySelectorAll('[data-school]')
  chapters.forEach((b,k)=>b.onclick=()=>playFrom(k))
- movie.ontimeupdate=()=>chapters.forEach((b,k)=>b.setAttribute('aria-pressed',Math.min(3,Math.floor(movie.currentTime/12))===k))
+ movie.ontimeupdate=()=>chapters.forEach((b,k)=>b.setAttribute('aria-pressed',Math.min(schools.length-1,Math.floor(movie.currentTime/12))===k))
 }
 const stem=i=>String(i+1).padStart(2,'0')+'_'+list[i].name
-const url=(i,n)=>n===6?'转台/'+schools[i>>2]+'.webp':dirs[n]+'/'+stem(i)+(n===8?'.webp':'.png')
-for(let h=0;h<4;h++){
+const url=(i,n)=>n===6?'转台/'+schools[list[i].house]+'.webp':dirs[n]+'/'+stem(i)+(n===8?'.webp':'.png')
+for(let h=0;h<schools.length;h++){
  const section=document.createElement('section')
  section.className='school'
  section.style.setProperty('--tint',colors[h])
  section.style.setProperty('--pale',wash[h])
  section.innerHTML='<h2>'+schools[h]+'</h2><div></div>'
- for(let i=h*4;i<h*4+4;i++){
+ for(const [i,entry] of list.entries()){
+  if(entry.house!==h)continue
   const b=document.createElement('button')
   b.className='unit'
+  b.dataset.unit=i
+  b.title=entry.name+' · '+entry.cost+' 费 · '+entry.role+' · '+entry.kind
   b.innerHTML='<img alt="" src="头像/'+stem(i)+'.png"><span>'+list[i].name+'</span>'
   b.onclick=()=>show(i,current)
   section.lastChild.appendChild(b)
@@ -185,25 +197,53 @@ for(let h=0;h<4;h++){
  b.onclick=()=>show(selected,k)
  $(k>=8?'features':'tabs').appendChild(b)
 })
+$('profile').onclick=()=>{
+ const panel=$('tactics')
+ panel.hidden=!panel.hidden
+ $('profile').setAttribute('aria-expanded',!panel.hidden)
+ $('profile').textContent='战术资料 '+(panel.hidden?'＋':'−')
+}
+function renderProfile(unit){
+ const [hp,attack,period,range,mana,crit,mult]=unit.stats
+ const stats=['一星 · '+unit.kind,'生命 '+hp,'攻击 '+attack,'射程 '+range,'法力 '+mana,'攻速 '+unit.rate,'暴击 '+crit+'%','暴伤 '+mult+'%']
+ $('tactics').replaceChildren()
+ const pack=document.createElement('div')
+ pack.className='numbers'
+ for(const stat of stats){const cell=document.createElement('span');cell.textContent=stat;pack.append(cell)}
+ $('tactics').append(pack)
+ const records=[['推荐 · '+unit.build,unit.picks.map(([name])=>name).join(' → ')],['主动 · '+unit.spell,unit.effect]]
+ if(unit.trait)records.push(['被动 · '+unit.trait[0],unit.trait[1]])
+ if(unit.kind==='近战刺客')records.push(['切后排','开战时寻找同侧后排的空位。站在左翼或右翼，可以改变跳跃的优先目标。'])
+ for(const [title,body] of records){
+  const row=document.createElement('p')
+  const mark=document.createElement('b')
+  mark.textContent=title
+  row.append(mark,body)
+  $('tactics').append(row)
+ }
+}
 function show(i,n){
- selected=(i+16)%16
+ selected=(i+list.length)%list.length
+ const original=selected<16
+ if(!original)n=({0:1,3:2,4:2,9:7})[n]??n
  current=n
  const item=list[selected]
- document.documentElement.style.setProperty('--accent',colors[selected>>2])
- $('viewer').style.setProperty('--reference-ratio',[3.248,3.279,3.287,3.271,3.248,2.821,3.241,3.295,3.351,3.271,3.203,3.319,3.311,3.295,3.248,3.295][selected])
+ document.documentElement.style.setProperty('--accent',colors[item.house])
+ $('viewer').style.setProperty('--reference-ratio',[3.248,3.279,3.287,3.271,3.248,2.821,3.241,3.295,3.351,3.271,3.203,3.319,3.311,3.295,3.248,3.295][selected]||3.24)
  $('name').textContent=item.name
  $('number').textContent=String(selected+1).padStart(2,'0')
  $('latin').textContent=item.latin
  $('alias').textContent=item.alias
- $('tags').textContent=schools[selected>>2]+'　/　'+item.role+'　　　'+item.spell
+ $('tags').textContent=schools[item.house]+'　/　'+item.role+'　/　'+item.cost+' 费　　'+item.spell+(item.kind==='近战刺客'?'　·　近战刺客':'')
+ renderProfile(item)
  $('glb').href='模型/'+stem(selected)+'.glb'
  $('glb').download=stem(selected)+'.glb'
  $('editions').hidden=n!==9
- $('group').href='版本对照/'+schools[selected>>2]+'.png'
- $('group').textContent=schools[selected>>2]+'正面 ↗'
- document.querySelectorAll('.unit').forEach((b,k)=>b.setAttribute('aria-pressed',k===selected))
- document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.page)===n))
- const blurb=notes[n]||info
+ if(original)$('group').href='版本对照/'+schools[item.house]+'.png'
+ $('group').textContent=schools[item.house]+'正面 ↗'
+ document.querySelectorAll('.unit').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.unit)===selected))
+ document.querySelectorAll('[data-page]').forEach(b=>{const k=Number(b.dataset.page);b.hidden=!original&&[0,3,4,9].includes(k);b.setAttribute('aria-pressed',k===n)})
+ const blurb=notes[n]||(original?info:['比例说明','靴底至颅顶为 3 个头长，帽饰另计。扩展角色的头部与全身均为游戏模型正交渲染。'])
  $('heading').textContent=blurb[0]
  $('help').textContent=blurb[1]
  $('viewer').classList.toggle('reel',n===8)
@@ -252,7 +292,7 @@ addEventListener('keydown',e=>{
 })
 function restore(){
  const [i,n]=location.hash.substring(1).split('/').map(Number)
- show(Number.isInteger(i)&&i>=1&&i<=16?i-1:5,Number.isInteger(n)&&n>=1&&n<=11?n-1:9)
+ show(Number.isInteger(i)&&i>=1&&i<=list.length?i-1:24,Number.isInteger(n)&&n>=1&&n<=11?n-1:2)
 }
 addEventListener('hashchange',restore)
 restore()

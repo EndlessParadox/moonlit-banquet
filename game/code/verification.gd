@@ -14,7 +14,7 @@ var suite=""
 var full=false
 func _process(dt):
 	watchdog+=dt
-	if watchdog>85.:
+	if watchdog>145.:
 		printerr("QA watchdog ",stage)
 		get_tree().quit(6)
 func check(value,message):
@@ -80,6 +80,10 @@ func start(root,flags):
 	DirAccess.make_dir_recursive_absolute(output)
 	await settle(5)
 	check(ui.store.volatile_only,"isolated profile")
+	for unit in C.TOTAL:
+		var line_count=ui.lines_for(C.EFFECT[unit],14,183).size()
+		check(line_count<=3,"skill fits detail panel "+str(unit))
+	check(not "3\n0%" in "\n".join(ui.lines_for("近战 30% 攻击",14,48)),"whole percentages")
 	await photo("title")
 	await button("gallery")
 	await photo("gallery")
@@ -104,9 +108,15 @@ func start(root,flags):
 	await photo("guide")
 	await button("help_tab",2)
 	await photo("bonds")
+	await button("help_tab",4)
+	await photo("equipment_guide")
 	await press(KEY_ESCAPE)
 	await button("choose")
 	await photo("choose")
+	await button("pair",5)
+	check(ui.pair==5,"stardust selectable")
+	await button("pair",4)
+	check(ui.pair==4,"tide selectable")
 	await button("pair",0)
 	await button("difficulty",1)
 	await button("start")
@@ -137,9 +147,13 @@ func start(root,flags):
 	check(ui.s.phase=="result","outcome")
 	check(ui.board.watching==-1,"close view after battle")
 	await photo("round")
+	await button("breakdown")
+	check(ui.detail_stats and ui.s.last.table[0].has("criticals"),"combat trigger table")
+	await photo("triggers")
 	await button("advance")
 	check(ui.s.stage==2 and ui.in_prep(),"second wave")
 	await photo("second")
+	await expansion_flow()
 	if full:
 		await test_controls()
 		if failures.is_empty():
@@ -346,9 +360,15 @@ func check_motion_lab():
 
 func quality_book():
 	stage="gallery sweep"
-	for n in 16:
+	await button("art",0)
+	for n in C.TOTAL:
 		await button("unit",n)
 		check(ui.exhibit.sample.id==n and ui.exhibit.sample.head!=null,"real actor "+str(n))
+		for j in 3:
+			var item=ui.Builds.picks(n)[j]
+			var z=ui.hit(Vector2(1155+135*j,554))
+			check(z.get("arg")==item and z.get("tip")==ui.Builds.hint(n,item),"gallery recommendation %d/%d"%[n,j])
+			check(ui.word_size(ui.Builds.reason(n,item),15,ui.sans)<=251,"recommendation width")
 		var driver=ui.exhibit.sample.motion
 		check(driver.skeleton.get_bone_count()>=28,"rig "+str(n))
 		for clip in driver.NAMES:
@@ -375,6 +395,160 @@ func quality_book():
 	await press(KEY_SPACE)
 	check(ui.exhibit.sample.strike>0.,"casting pose")
 	await button("angle",0)
+
+func expansion_flow():
+	stage="expanded guilds"
+	ui.pair=4
+	ui.level=1
+	ui.enter_play(false,83436)
+	ui.update_play(.52)
+	await settle()
+	check(ui.run.counts()[4]==2 and ui.s.bag.size()==27 and ui.run.bag_size()==2,"tide start")
+	await photo("tide")
+	await button("workshop")
+	check(ui.modal=="workshop" and ui.gear_owner()!=null,"open via click")
+	await photo("workshop")
+	var i=ui.craft_item
+	var slot=ui.gear_slot
+	check(ui.E.can_make(ui.s.bag,i),"available recipe first")
+	var saved_bag=ui.run.pack()
+	await button("recommend",ui.E.CROWN)
+	check(ui.craft_item==ui.E.CROWN,"open first recommendation")
+	await press(KEY_2)
+	check(ui.craft_item==ui.E.WALL,"show closer build")
+	await press(KEY_3)
+	check(ui.craft_item==ui.E.CLOCK,"open third recommendation")
+	check(saved_bag==ui.run.pack(),"browsing does not spend parts")
+	await button("plan",i)
+	await button("recipe_page",1)
+	check(ui.craft_page==1,"recipe click")
+	await press(KEY_RIGHT)
+	check(ui.craft_page==2,"recipe key")
+	await press(KEY_RIGHT)
+	check(ui.craft_page==0 and ui.craft_item==i,"recipe wrap")
+	await button("forge_wear",i)
+	check(ui.run.bag_size()==0 and ui.s.slots[slot].gear==[i],"craft and wear")
+	await button("unequip",0)
+	check(ui.run.bag_size()==1 and ui.s.bag[i]==1,"free unequip")
+	var another=-1
+	for j in 21:
+		if j!=slot and ui.s.slots[j]: another=j
+	await button("gear_owner",another)
+	await button("equip",i)
+	check(ui.s.slots[another].gear==[i],"transfer")
+	await photo("equipped")
+	await press(KEY_B)
+	check(ui.in_prep(),"workshop hotkey closes")
+	check_saved("workshop inventory")
+	await restart_at_phase()
+	check(ui.s.slots[another].gear==[i],"equipment restored")
+	await press(KEY_B)
+	await press(KEY_ESCAPE)
+	await press(KEY_G)
+	await button("unit",24)
+	await button("art",0)
+	await button("angle",0)
+	await photo("new_gallery")
+	move(Vector2(1290,554))
+	await settle(30)
+	await photo("build_tip",true)
+	await button("art",1)
+	await photo("new_study")
+	await button("art",2)
+	await photo("new_head")
+	await press(KEY_ESCAPE)
+	ui.pair=5
+	ui.enter_play(false,314926)
+	check(ui.run.counts()[5]==2,"stardust start")
+	var s=ui.s
+	s.level=8
+	s.slots.fill(null)
+	var spots=[1,4,7,13,14,16,19,20,21,22,23]
+	var ids=[25,18,24,17,14,26,23,22,28,27,29]
+	for j in ids.size(): ui.run.new_piece(ids[j],spots[j])
+	s.shop=[16,19,24,27,29]
+	s.slots[7].gear=[ui.E.KNIFE,ui.E.MASK]
+	s.slots[16].gear=[ui.E.CLOCK]
+	s.bag=[2,1,1,1,1,1,0,0,1,0,1,0,0,0,0,0,1,0,1,0,0,1,0,0,0,0,0]
+	ui.refresh_round()
+	ui.update_play(.65)
+	ui.selected=7
+	var plan=ui.predicted_jump()
+	check(plan.has("land") and plan.slot==7,"predict selected jump")
+	var original=ui.run.pack()
+	ui.is_drag=true
+	ui.drag_index=7
+	ui.hover_slot=12
+	var alternative=ui.predicted_jump()
+	check(not alternative.is_empty() and alternative.slot==12 and alternative.target!=plan.target,"live landing preview by flank")
+	check(ui.run.pack()==original,"preview preserves economy and combat seed")
+	ui.cancel_drag()
+	check(ui.Builds.equipped_count(s.slots[7])==1,"count recommended items only")
+	await photo("expanded_board")
+	await press(KEY_B)
+	check(ui.gear_slot==7,"preselected assassin")
+	await photo("forge_demo")
+	check(ui.craft_item==ui.E.NEEDLE,"skip worn knife")
+	await button("recommend",ui.E.SCYTHE)
+	check(ui.craft_item==ui.E.SCYTHE,"third card")
+	await press(KEY_1)
+	check(ui.craft_item==ui.E.KNIFE and ui.craft_page>0,"jump to worn item on later page")
+	ui.dispatch("plan",ui.E.CROWN)
+	await settle()
+	await photo("suggest_owner")
+	await button("suggest_owner",1)
+	check(ui.gear_slot==1 and ui.craft_item==ui.E.CROWN,"recipe retained on owner change")
+	check(ui.run.pack()==original,"recommendations are advisory")
+	await photo("equip_stock")
+	await button("equip_stock",ui.E.CROWN)
+	check(s.slots[1].gear==[ui.E.CROWN] and s.bag[ui.E.CROWN]==0 and s.bag[3]==1,"wear existing item")
+	await button("unequip",0)
+	check(ui.run.pack()==original,"undo stock equip")
+	await button("gear_owner",7)
+	await button("recommend",ui.E.KNIFE)
+	check(ui.craft_item==ui.E.KNIFE,"select a non-default formula")
+	await button("forge",ui.E.KNIFE)
+	check(ui.s.bag[ui.E.KNIFE]==2 and ui.s.bag[0]==1 and ui.s.bag[2]==0,"craft into bag")
+	await press(KEY_ESCAPE)
+	ui.selected=-1
+	await settle()
+	ui.set_process(false)
+	await button("battle")
+	ui.update_play(.05)
+	var live=ui.sim.allies.filter(func(u):return u.slot==7).front()
+	var victim=ui.sim.units[live.last_target]
+	check(ui.sim.ticks==1 and live.pos==plan.land and victim.pos==plan.target,"forecast matches opening tick")
+	var locked=victim.idx
+	while ui.sim.ticks<5 and not ui.sim.done:
+		ui.update_play(.05)
+	print("Leap preview ",plan," tick ",ui.sim.ticks," land ",live.pos," target now ",victim.pos)
+	check(live.pos==plan.land and live.last_target==locked,"reserve tile and retain target identity in flight")
+	var air=0
+	for u in ui.sim.allies:
+		if u.leaps and ui.board.combatants[u.idx].model.position.y>.1: air+=1
+	check(air==3,"three visible arcing jumps")
+	ui.queue_redraw()
+	await photo("assassin_jump")
+	ui.update_play(.17)
+	ui.update_play(.16)
+	var model_at=ui.board.combatants[live.idx].position
+	check(live.pos==plan.land and live.arriving<=ui.sim.ticks and model_at.distance_to(Stage.point(plan.land))<.005,"touch down on forecast tile")
+	ui.queue_redraw()
+	await photo("assassin_landed")
+	ui.set_process(true)
+	await button("stats","criticals")
+	check(ui.metric=="criticals","crit table")
+	await button("stats","passives")
+	check(ui.metric=="passives","trait table")
+	for step_index in 350:
+		if not ui.fighting: break
+		ui.update_play(.15)
+	await settle()
+	await button("breakdown")
+	check(ui.detail_stats and ui.s.last.table.any(func(row):return row.jumps>=1),"jump report")
+	await photo("jump_report")
+	ui.abandon()
+	ui.pair=0
 
 func test_controls():
 	stage="draft and movement"
@@ -410,6 +584,7 @@ func test_controls():
 	move(on_board(18))
 	await press(KEY_E)
 	check(not s.slots[18] and gold==s.gold,"sell by keyboard")
+	s.shop[3]=0 # Force a known third copy without tying this input test to the old pool size.
 	await press(KEY_1)
 	await press(KEY_4)
 	check(ui.run.copies(0)==3 and s.merges==1 and s.slots[2].star==2,"auto triple via hotkeys")
@@ -490,9 +665,9 @@ func shop_and_arrange():
 			elif n==3 and C.COST[id]<=2 and s.level>=6:
 				score=3.
 			elif s.slots.count(null)>29-s.level:
-				score=(8. if id%4==0 and r.counts()[4]==0 else 6.)+C.COST[id]*.1
+				score=(8. if C.ROLE[id]==0 and r.counts()[C.GUARD]==0 else 6.)+C.COST[id]*.1
 			elif n==0 and s.slots.count(null)>29-s.level-4:
-				score=3. if id/4==s.start else (1. if C.COST[id]>=3 else 0.)
+				score=3. if C.HOUSE[id]==s.start else (1. if C.COST[id]>=3 else 0.)
 			if score>top and score>0:
 				top=score
 				index=i
@@ -516,6 +691,40 @@ func shop_and_arrange():
 	ui.reset_focus()
 	ui.board.tick(.55)
 	ui.update_play(2.35)
+func use_loot():
+	# Use only what this run dropped. Carry finished items across rounds and use the public UI handlers.
+	ui.dispatch("workshop")
+	check(ui.modal=="workshop","campaign workshop")
+	var s=ui.s
+	for idx in range(ui.E.PARTS,ui.E.COUNT):
+		for _pair in 8:
+			if not ui.E.can_make(s.bag,idx): break
+			ui.dispatch("plan",idx)
+			ui.dispatch("forge",idx)
+			check(not ui.workshop_error,"campaign craft")
+	for idx in range(ui.E.COUNT-1,ui.E.PARTS-1,-1):
+		for _copy in 8:
+			if s.bag[idx]==0: break
+			var winner=-1
+			var best=-100.
+			for pos in 21:
+				var p=s.slots[pos]
+				if not p or not ui.E.allowed(p.gear,idx): continue
+				var score=p.star+ui.C.COST[p.id]*.14-p.gear.size()*.62
+				var role=ui.C.ROLE[p.id]
+				if ui.E.category(idx)==role or (ui.E.category(idx)==ui.E.DIVER and p.id in C.ASSASSINS): score+=3.
+				if 3 in ui.E.parts(idx) and role==0: score+=.85
+				if 0 in ui.E.parts(idx) and role in [1,2]: score+=.85
+				if score>best:
+					best=score
+					winner=pos
+			if winner<0: break
+			ui.dispatch("gear_owner",winner)
+			ui.dispatch("equip",idx)
+			check(not ui.workshop_error,"campaign equip")
+	ui.close_overlay()
+	check(s.slots.any(func(u):return u and u.gear.size()>0),"campaign wears gear")
+
 func test_campaign(want_win):
 	ui.level=0 if want_win else 1
 	ui.pair=0
@@ -530,6 +739,7 @@ func test_campaign(want_win):
 		stage="campaign "+str(ui.s.stage)
 		if want_win:
 			shop_and_arrange()
+			use_loot()
 		await settle()
 		var s=ui.s
 		check_saved("stage "+str(s.stage))

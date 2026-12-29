@@ -1,8 +1,7 @@
 // Build a fully local character index using the same name table as Godot.
 import {readFileSync,writeFileSync,statSync,existsSync,copyFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const data=readFileSync('game/code/codex.gd','utf8')
-const read=key=>JSON.parse(data.split('\n').find(s=>s.startsWith('const '+key+' =')).split('=')[1])
+import {read,roster} from './game_data.mjs'
 // The source package includes the reference art once in game/art.
 function original(file,source){
  if(!existsSync(file))copyFileSync(source,file)
@@ -14,16 +13,18 @@ for(const folder of ['建模参考','原画三视图','设定','版本对照']){
 for(const tag of ['dawn','dusk']){
  original('archive/设定/'+tag+'.png','game/art/units/'+tag+'.png')
 }
-const list=read('NAMES').map((name,i)=>{
+const list=roster.map((entry,i)=>{
+ const {name}=entry
  const base=String(i+1).padStart(2,'0')+'_'+name
  const idx=String(i).padStart(2,'0')
- original('archive/建模参考/'+base+'.png','game/art/sculpts/sculpt_'+idx+'.png')
- original('archive/原画三视图/'+base+'.png','game/art/portraits/study_'+idx+'.png')
+ if(i<16)original('archive/建模参考/'+base+'.png','game/art/sculpts/sculpt_'+idx+'.png')
+ if(i<16)original('archive/原画三视图/'+base+'.png','game/art/portraits/study_'+idx+'.png')
  for(const key of ['脸型对照','面部表情','动作演示','面部特写','建模参考','头部三视图','三视图','原画三视图','透明底','模型','头像']){
+   if(i>=16&&['脸型对照','建模参考','原画三视图'].includes(key))continue
    const file='archive/'+key+'/'+base+(key==='模型'?'.glb':key==='动作演示'?'.webp':'.png')
    if(statSync(file).size<1000)throw Error('Missing '+file)
  }
- return {name,alias:read('ALIAS')[i],latin:read('LATIN')[i],role:read('BONDS')[4+i%4],spell:read('SPELLS')[i]}
+ return entry
 })
 // Preserve the historical 1.0 vs 1.1 reference even after the mesh is edited.
 for (const file of [...read('BONDS').slice(0,4).map(s=>s+'.png'),'版本脸型对照.png','脸型转面对照.mp4','下颌截面测量.csv']){
@@ -51,16 +52,18 @@ const declarations=['tabs','dirs','schools','labels','stem','url'].map(key=>line
 const metadata=new Function('list',declarations.join('\n')+'\nreturn {tabs,dirs,schools,labels,stem,url}')(list)
 assert.equal(metadata.tabs.length,11)
 assert.equal(metadata.labels.length,11)
-assert.deepEqual(metadata.schools,read('BONDS').slice(0,4))
+assert.deepEqual(metadata.schools,read('BONDS').slice(0,6))
 for(let i=0;i<list.length;i++){
  local('模型/'+metadata.stem(i)+'.glb')
  local('头像/'+metadata.stem(i)+'.png')
  for(let n=0;n<metadata.tabs.length;n++){
+   if(i>=16&&[0,3,4,9].includes(n))continue
    for(const section of n===3?[0,1]:[n])local(metadata.url(i,section))
  }
 }
-for(const name of metadata.schools)local('版本对照/'+name+'.png')
-assert.equal(targets.size,193+Number(film))
-console.log('Checked',targets.size,'unique local files in',list.length*metadata.tabs.length,'character pages')
+for(const name of metadata.schools.slice(0,4))local('版本对照/'+name+'.png')
+// 8 assets per character, 3 historical extra sheets for the original 16, six turntables and 13 shared links.
+assert.equal(targets.size,list.length*8+16*3+6+13+Number(film))
+console.log('Checked',targets.size,'unique local files in',list.length*7+16*4,'character pages')
 writeFileSync('archive/index.html',output)
-console.log('catalog',list.length,'characters and',list.length*11,'individual assets, film:',film)
+console.log('catalog',list.length,'characters and',list.length*8+16*3,'individual assets, film:',film)

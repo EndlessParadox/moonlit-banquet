@@ -27,19 +27,28 @@ export function cabochon(center,r,c,rot=[]){
   }
  })
 }
-export function blade(id,s,ink,accent){
+export function blade(id,s,ink,accent,serial=id){
+ // Length, maximum half-width, sweep, honed edge, blade, insert.
+ const diver={
+  16:[.768,.102,.137,'ffe199','f34624','ff962f'],
+  17:[.799,.083,-.014,'f4ffff','68b4ff','64faff'],
+  24:[.737,.137,-.247,'c5ffff','0eadaf','25f0dc']
+ }[serial]
  const short=id===14,ice=id===4,oak=id===8,thorn=id===12
- const end=short?.702:ice?.996:oak?.945:thorn?.988:1.025
- const width=short?.106:oak?.182:ice?.138:thorn?.169:.152
- const metal=ice?silver:gold,ridge=ice?'ffffff':thorn?'f9d3ff':short?'ffcefc':'eff7ff'
- const steel=ice?'8dc7fb':oak?'9dc7b1':thorn?'9469bb':short?'df47a9':'9cb8d1'
- const insert=ice?'2a8cef':oak?'a1e73d':thorn?'d663ff':short?'ff71cc':'ff7626'
+ const end=diver?diver[0]:short?.702:ice?.996:oak?.945:thorn?.988:1.025
+ const width=diver?diver[1]:short?.106:oak?.182:ice?.138:thorn?.169:.152
+ const metal=ice||serial===17?silver:gold,ridge=diver?diver[3]:ice?'ffffff':thorn?'f9d3ff':short?'ffcefc':'eff7ff'
+ const steel=diver?diver[4]:ice?'8dc7fb':oak?'9dc7b1':thorn?'9469bb':short?'df47a9':'9cb8d1'
+ const insert=diver?diver[5]:ice?'2a8cef':oak?'a1e73d':thorn?'d663ff':short?'ff71cc':'ff7626'
  rod([0,.193,0],[0,-.131,0],.043,ink,12)
  for(let i=0;i<7;i++)loop([0,.14-i*.037,0],.044,.044,.0055,i%2?old:metal,[0,0,-.138],12)
  lathe([[.105,.046],[.124,.055],[.146,.042],[.192,.051],[.211,.03],[.24,.001]],metal,10)
  gem([0,.164,.031],[.035,.044,.027],insert)
- const wave=thorn?.036:short?-.061*s:0
+ const wave=diver?diver[2]*s:thorn?.036:short?-.061*s:0
  const rows=[[.114,.87],[.192,1],[.231,.866],[.286,.878],[.312,oak?1:.831],[end*.74,.701],[end*.839,.512],[end,0]]
+ if(serial===16) rows.splice(3,2,[.281,1.126],[.396,.688],[.456,.862])
+ if(serial===17) rows.splice(1,4,[.186,.54],[.269,1.29],[.298,.74],[.414,.69])
+ if(serial===24) rows.splice(1,4,[.191,.63],[.284,.517],[.369,.817],[.484,1.098])
  const at=(j,k,face=1)=>{
   let [y,w]=rows[j]
   return [wave*(y/end)**3+k*width*w,-y,(.046-.042*abs(k))*(.7+.3*w)*face*(w===0?0:1)]

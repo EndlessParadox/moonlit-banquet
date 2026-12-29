@@ -39,7 +39,7 @@ func update_play(dt):
 
 func log_cast(a):
 	var k=a.id
-	var nameplate=C.SPELLS[k] if k<16 else C.FOE_SPELLS[k-16]
+	var nameplate=C.SPELLS[k] if k<C.TOTAL else C.FOE_SPELLS[k-C.TOTAL]
 	events_log.push_front({"id":k,"time":sim.ticks*B.DT,"text":nameplate})
 	if events_log.size()>7:
 		events_log.pop_back()
@@ -55,6 +55,13 @@ func process_events():
 		var tint=a.color if a else MINT
 		var spread=float(posmod(sim.ticks*83+ev.who*31+count*7,32))-16.
 		match ev.kind:
+			"jump":
+				var landing=board.project(Stage.point(sim.units[ev.who].pos))
+				add_fx("runes",landing,tint,ev.value*B.DT+.26,Vector2.ZERO,"",.79)
+				add_fx("arc",pos,Color("ffd2ed"),ev.value*B.DT,landing)
+			"passive":
+				if sim.units[ev.who].procs==1 or ev.note in ["镜遁","掠潮","黑棘绽放"]:
+					add_fx("name",board.project(a.position+Vector3.UP*a.height),MINT,.83,Vector2.ZERO,ev.note)
 			"attack":
 				if sim.units[ev.who].reach>1:
 					var early=ev.value*B.DT*.60 if a.motion else 0.
@@ -68,20 +75,20 @@ func process_events():
 				sound.play("cast",.8)
 				log_cast(a)
 				var cap=board.project(a.position+Vector3.UP*a.height)
-				var title=C.SPELLS[a.id] if a.id<16 else C.FOE_SPELLS[a.id-16]
-				if a.id<16 or a.id>=22:
+				var title=C.SPELLS[a.id] if a.id<C.TOTAL else C.FOE_SPELLS[a.id-C.TOTAL]
+				if a.id<C.TOTAL or a.id>=C.TOTAL+6:
 					add_fx("name",cap+Vector2(0,-33),tint,.98,Vector2.ZERO,title)
 				add_fx("runes",board.project(a.position),tint,.626,Vector2.ZERO,"",1.05)
 			"burst","echo":
-				var aoe=1.25 if a.id in [0,1,4,5,9,17,19,20,22,23] else .73
-				if a.id in [0,3,4,8,12,18,20]:
+				var aoe=1.25 if a.id in [0,1,4,5,9,18,20,21,26,29,31,33,34,36,37] else .73
+				if a.id in [0,3,4,8,12,18,20,23,25,28,32,34]:
 					ground=board.project(a.position)
-					tint=MINT if a.id in [3,8,18] else ACCENT
-				if a.id in [1,5,9,19,22,23,24]:
-					add_fx("comet",ground,tint,.547,Vector2.ZERO,"",1.12 if a.id!=24 else 2.9)
-				elif a.id in [2,6,10,13,14,15,16,21]:
+					tint=MINT if a.id in [3,8,23,28,32] else ACCENT
+				if a.id in [1,5,9,21,26,33,36,37,38]:
+					add_fx("comet",ground,tint,.547,Vector2.ZERO,"",1.12 if a.id!=C.TOTAL+8 else 2.9)
+				elif a.id in [2,6,10,13,14,15,16,17,19,22,24,27,29,30,35]:
 					add_fx("lightning",pos,tint,.33,to)
-				if a.id>=22 or a.id==5:
+				if a.id>=C.TOTAL+6 or a.id==5:
 					shake=.83
 				add_fx("nova",ground,tint,.671,Vector2.ZERO,"",aoe if ev.kind!="echo" else .82)
 			"extra":
@@ -89,17 +96,17 @@ func process_events():
 			"hurt":
 				if count<3 and ev.note!="burn":
 					sound.play("hit",.76)
-				var crit=ev.note in ["spell","echo"]
+				var crit=ev.note=="crit"
 				var color=SHINE if not crit else GOLD
 				if ev.note=="burn":
 					color=Color("ffae69")
-				elif b.id<16:
+				elif b.id<C.TOTAL:
 					color=Color("ffb7b1")
 				if ev.note!="burn":
 					add_fx("sparks",to,tint,.27,Vector2.ZERO,"",1.34 if crit else .75)
 				if cfg.numbers:
-					var drift=Vector2(22. if b.id<16 else -24.,-6.-12.*(count%3))
-					add_fx("number",to+drift+Vector2(spread,0),color,.705,Vector2(spread*.56,-49.),str(ev.value),1.2 if crit else 1.)
+					var drift=Vector2(22. if b.id<C.TOTAL else -24.,-6.-12.*(count%3))
+					add_fx("number",to+drift+Vector2(spread,0),color,.705,Vector2(spread*.56,-49.),str(ev.value)+("!" if crit else ""),1.33 if crit else 1.)
 				count+=1
 			"guard","heal":
 				var c=MINT if ev.kind=="heal" else ACCENT
@@ -161,10 +168,10 @@ func draw_magic():
 		if e.has("source"):
 			var actor=e.source
 			if is_instance_valid(actor) and actor.death<0.:
-				var joint=actor.ribbons.joint("Hand_R" if actor.id%4==3 else "Grip_L")
+				var joint=actor.ribbons.joint("Hand_R" if C.ROLE[actor.id]==3 else "Grip_L")
 				var launch=joint.origin
-				if actor.id in [5,9]: launch=joint*Vector3(.072,.884,-.156)
-				if actor.id in [2,6,10]: launch+=Vector3(0,0,.46)
+				if C.RIG[actor.id] in [5,9]: launch=joint*Vector3(.072,.884,-.156)
+				if C.RIG[actor.id] in [2,6,10]: launch+=Vector3(0,0,.46)
 				e.a=board.project(actor.model.global_transform*launch)
 			e.erase("source")
 		var u=clampf(e.age/e.life,0.,1.)
@@ -186,6 +193,13 @@ func draw_magic():
 				rect(p.x-w*.5,p.y-12,w,24,col(OBSIDIAN,.81*alpha))
 				stroke(p.x-w*.5,p.y+11,p.x+w*.5,p.y+11,color)
 				middle(e.text,p.x,p.y-1,15,color,bold)
+			"arc":
+				for j in 6:
+					var u1=clampf(u-.044*j,0.,1.)
+					var u2=clampf(u1-.044,0.,1.)
+					var a=p.lerp(e.b,u1)-Vector2.UP*(-280.*u1*(1.-u1))
+					var b=p.lerp(e.b,u2)+Vector2.UP*280.*u2*(1.-u2)
+					spark_trail(a,b,col(e.c,(1.-j*.15)*alpha),3.2-j*.39)
 			"bolt":
 				var tip=p.lerp(e.b,u)
 				tip.y-=sin(PI*u)*21.

@@ -22,7 +22,7 @@ func inspect(r,state):
 	expect(read.restore(snap) and read.pack()==snap,state+" round trip")
 func check_finance():
 	for diff in 3:
-		for pair in 4:
+		for pair in C.STARTS.size():
 			var r=R.new()
 			r.start(diff,pair,748516)
 			expect(r.count_board()==2 and r.s.gold==C.START_GOLD[diff],"initial pair")
@@ -38,7 +38,7 @@ func check_finance():
 					clone.roll()
 					expect(r.s.shop==clone.s.shop and r.s.shop.size()==5,"deterministic offers")
 					for id in r.s.shop:
-						expect(id in range(16) and C.RECRUIT[lvl-3][C.COST[id]-1]>0,"rarity odds")
+						expect(id in range(C.TOTAL) and C.RECRUIT[lvl-3][C.COST[id]-1]>0,"rarity odds")
 	var a=R.new()
 	a.start(1,0,312)
 	var s=a.s
@@ -60,8 +60,8 @@ func check_finance():
 	a.new_piece(0,1)
 	a.new_piece(0,2)
 	a.new_piece(1,3)
-	expect(a.counts()[0]==2 and a.counts()[4]==1,"distinct names for bonds")
-	expect(C.tier(0,4)==3 and C.tier(6,3)==1,"thresholds")
+	expect(a.counts()[0]==2 and a.counts()[C.GUARD]==1,"distinct names for bonds")
+	expect(C.tier(0,4)==3 and C.tier(C.GUARD,3)==1,"thresholds")
 	s.level=3
 	for slot in range(21,29):
 		a.new_piece(slot-19,slot)
@@ -102,7 +102,7 @@ func check_finance():
 	inspect(a,"full roster")
 func battles():
 	for diff in 3:
-		for band in 4:
+		for band in C.STARTS.size():
 			for stage in range(1,13):
 				var r=R.new()
 				r.start(diff,band,15151+band*17)
@@ -112,7 +112,7 @@ func battles():
 				s.level=8
 				s.relics=[band,(band+4)%12,(band+8)%12]
 				for j in 8:
-					var id=(band*4+j)%16
+					var id=(band*5+j)%C.TOTAL
 					var n=r.best_open(id)
 					r.new_piece(id,n)
 					s.slots[n].star=2 if stage>4 else 1
@@ -142,7 +142,7 @@ func battles():
 					if u.casts:
 						covered[u.id]=true
 				simulated+=1
-	expect(covered.size()==25,"all 25 unique spell casters")
+	expect(covered.size()==C.TOTAL+C.FOES.size(),"all heroes and monsters cast")
 func outcome(win,level=1):
 	return {"won":win,"friends":2 if win else 0,"enemies":0 if win else 4,"timeout":false,"time":12.5,
 		"table":[{"id":0,"star":1,"idx":0,"damage":160+level,"healing":0,"guarded":0,"taken":61,"kills":1,"casts":2}]}
@@ -235,7 +235,7 @@ func disk():
 	again=Storage.new(false,folder)
 	expect(again.data.run==r.pack() and again.data.run.phase=="reward","reward read")
 	var saved=r.pack()
-	for change in [["stage",14],["difficulty",-1],["start",6],["gold",-5],["xp",106],["offers",[99,2,3]],["offers",[1,1,2]],["relics",[-1]],["version",2],["hp",0],["shop",[8,"0",9,14,0]],["moon",[33]],["ranks",[null]],["last",{}],["best_unit",16]]:
+	for change in [["stage",14],["difficulty",-1],["start",6],["gold",-5],["xp",106],["offers",[99,2,3]],["offers",[1,1,2]],["relics",[-1]],["version",2],["hp",0],["shop",[8,"0",9,14,0]],["moon",[33]],["ranks",[null]],["last",{}],["best_unit",C.TOTAL]]:
 		var wrong=saved.duplicate(true)
 		wrong[change[0]]=change[1]
 		expect(not R.valid(wrong) and not r.restore(wrong) and r.pack()==saved,"reject invalid "+change[0])

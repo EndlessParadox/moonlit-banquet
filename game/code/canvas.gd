@@ -1,10 +1,12 @@
 extends Control
 ## A fixed logical canvas scales with the window. All drawing and hit tests use the same coordinates.
 const C=preload("res://code/codex.gd")
+const E=preload("res://code/equipment.gd")
+const P=preload("res://code/passives.gd")
 const BRUSH=preload("res://fonts/MaShanZheng-Regular.ttf")
 const COVER=preload("res://art/cover.png")
 const TERRACE=preload("res://art/boards/terrace.png")
-const SHEETS=[preload("res://art/units/dawn.png"),preload("res://art/units/dusk.png")]
+const SHEETS=[preload("res://art/units/squad_0.png"),preload("res://art/units/squad_1.png"),preload("res://art/units/squad_2.png"),preload("res://art/units/squad_3.png")]
 const SCREEN=Rect2(0,0,1600,900)
 const GOLD=Color("ffd591")
 const SHINE=Color("fff0cd")
@@ -23,8 +25,6 @@ const LILAC=Color("c6aeff")
 const PANEL=Color("121a35ee")
 const PAPER=Color("f6eddf")
 const NONE=-1000
-const FACE_X=[.533,.507,.507,.512,.541,.520,.516,.522,.5,.50,.50,.50,.50,.50,.50,.50]
-const FACE_Y=[.279,.284,.27,.278,.262,.277,.265,.272,.275,.275,.275,.275,.275,.275,.275,.275]
 var sans=SystemFont.new()
 var bold=SystemFont.new()
 var roman=SystemFont.new()
@@ -101,12 +101,20 @@ func lines_for(s,n,w,font=null):
 		font=sans
 	var rows=[]
 	var current=""
-	for ch in s:
+	var cursor_pos=0
+	while cursor_pos<s.length():
+		var ch=s[cursor_pos]
+		cursor_pos+=1
+		# A decimal or percentage must stay intact, including in the narrow board inspector.
+		if ch in "0123456789+−-":
+			while cursor_pos<s.length() and s[cursor_pos] in "0123456789.%％":
+				ch+=s[cursor_pos]
+				cursor_pos+=1
 		if ch=="\n":
 			rows.append(current)
 			current=""
 			continue
-		if word_size(current+ch,n,font)>w and current!="" and ch not in "，。！？、：％）】〉”":
+		if word_size(current+ch,n,font)>w and current!="" and ch not in "，。！？、：％%）】〉”":
 			rows.append(current)
 			current=""
 		if ch!=" " or current!="":
@@ -237,24 +245,29 @@ func gauge(r,v,c,track=Color("070c20aa")):
 		box(d,c,Color.TRANSPARENT,mini(roundi(d.size.y*.45),roundi(d.size.x*.42)))
 
 func portrait(id,r,zoom=.51,offset=.012,shade=Color.WHITE):
-	if id<0 or id>15:
+	if id<0 or id>=C.TOTAL:
 		return
 	var pic=SHEETS[id/8]
 	var cell=pic.get_size()/Vector2(4.,2.)
 	var start=Vector2(id%4,(id%8)/4)*cell
+	if zoom>.9:
+		var scale_to=minf(r.size.x/cell.x,r.size.y/cell.y)
+		var d=cell*scale_to
+		draw_texture_rect_region(pic,Rect2(r.get_center()-d*.5,d),Rect2(start,cell),shade)
+		return
 	var w=minf(.993,zoom)
 	var h=w*(r.size.y/r.size.x)*cell.x/cell.y
 	if h>.992:
 		w*=.992/h
 		h=.992
-	var min_x=clampf(FACE_X[id]-w*.5,.003,.997-w)
-	var min_y=clampf(FACE_Y[id]+offset-h*.5,.004,.996-h)
+	var min_x=clampf((.523 if id%2==0 else .477)-w*.5,.003,.997-w)
+	var min_y=clampf(.349+offset-h*.5,.004,.996-h)
 	draw_texture_rect_region(pic,r,Rect2(start+cell*Vector2(min_x,min_y),cell*Vector2(w,h)),shade)
 
 func badge(id,r,rank=0,hot=false,fill=true):
 	var c=Color(C.COLORS[C.COST[id]-1])
 	if fill:
-		box(r,INK.lerp(C.hue(id/4),.24),c if hot else col(c,.49),6,2 if hot else 1)
+		box(r,INK.lerp(C.hue(C.HOUSE[id]),.24),c if hot else col(c,.49),6,2 if hot else 1)
 		glow(r.get_center().x,r.get_center().y,r.size.x*.5,r.size.y*.5,col(c,.29))
 	portrait(id,r.grow(-2),.487)
 	if rank>0:

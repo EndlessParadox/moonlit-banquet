@@ -55,6 +55,11 @@ var swing:=0.0
 var start_yaw:=0.0
 var shut:=0.
 var reverse_camera=false
+var air_start:=Vector3.ZERO
+var air_end:=Vector3.ZERO
+var air_time:=0.
+var air_duration:=0.
+var air_peak:=0.
 
 func mount(packed:PackedScene,index:int,rank:int,key:int,exhibit=false):
 	id=index
@@ -63,8 +68,8 @@ func mount(packed:PackedScene,index:int,rank:int,key:int,exhibit=false):
 	dialog=exhibit
 	model=packed.instantiate()
 	add_child(model)
-	hostiles=id>=16
-	color=Color(C.SPELL_COLORS[id/4]) if not hostiles else Color("ff667e")
+	hostiles=id>=C.TOTAL
+	color=Color(C.SPELL_COLORS[C.HOUSE[id]]) if not hostiles else Color("ff667e")
 	paint=F.paint(model,.0068 if dialog else (.013 if not hostiles else .014),color)
 	paint.set_shader_parameter("board_piece",0. if dialog or hostiles else 1.)
 	body=model.find_child("Body",true,false)
@@ -78,7 +83,7 @@ func mount(packed:PackedScene,index:int,rank:int,key:int,exhibit=false):
 	prop=model.find_child("Focus",true,false)
 	rest=body.position
 	idle_offset=fposmod(1.273*float(uid)+id*.495,TAU)
-	flying=id in [16,18,21,24]
+	flying=id-C.TOTAL in [0,2,5,8]
 	start_yaw=0.0
 	if not hostiles:
 		paint.set_shader_parameter("eyelids",load("res://art/eyes/lid_%02d.png"%id))
@@ -97,7 +102,7 @@ func mount(packed:PackedScene,index:int,rank:int,key:int,exhibit=false):
 	switch_rank(rank)
 	var shadow=MeshInstance3D.new()
 	var disc=PlaneMesh.new()
-	var size=(1.69 if id<16 else (2.02 if id>=22 else 1.49))
+	var size=(1.69 if id<C.TOTAL else (2.02 if id>=C.TOTAL+6 else 1.49))
 	disc.size=Vector2(size,size)
 	shadow.mesh=disc
 	shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -122,8 +127,8 @@ func switch_rank(rank):
 		warm=.52
 		if motion: motion.start("Victory",.06,1.73)
 	star=rank
-	scale_factor=(.753+.024*(star-1)) if id<16 else [.774,.725,.714,.711,.721,.739,.89,.882,.768][id-16]
-	var cap=[3.31,3.83,3.38,3.36,3.29,3.78,3.32,3.28,3.52,3.46,3.44,3.43,3.45,3.84,3.39,3.42,2.36,2.48,2.63,2.73,2.72,2.36,2.86,3.06,3.49][id]
+	scale_factor=(.753+.024*(star-1)) if id<C.TOTAL else [.774,.725,.714,.711,.721,.739,.89,.882,.768][id-C.TOTAL]
+	var cap=[3.31,3.83,3.38,3.36,3.29,3.78,3.32,3.28,3.52,3.46,3.44,3.43,3.45,3.84,3.39,3.42,3.41,3.36,3.22,3.58,3.27,3.71,3.28,3.56,3.4,3.61,3.72,3.39,3.69,3.58,2.36,2.48,2.63,2.73,2.72,2.36,2.86,3.06,3.49][id]
 	height=cap*scale_factor
 
 func place(point:Vector3,orientation:float,instant=false):
@@ -137,6 +142,18 @@ func place(point:Vector3,orientation:float,instant=false):
 	else:
 		speed=position.distance_to(dest)/.235
 
+func leap(point:Vector3,seconds:float):
+	air_start=position
+	air_end=point
+	air_duration=maxf(.05,seconds)
+	air_time=0.
+	air_peak=clampf(.97+point.distance_to(position)*.153,1.17,2.14)
+	dest=point
+	look_to(dest)
+	speed=0.
+	strike=0.
+	if motion: motion.start("Entry",.061,.8/air_duration)
+
 func walk(point:Vector3,seconds:float):
 	dest=point
 	look_to(point)
@@ -149,7 +166,7 @@ func look_to(point:Vector3):
 
 func attack(burst=false,delay=.25):
 	casting=burst
-	strike=motion.action(casting,delay*(.60 if not casting and id%4!=0 else 1.)) if motion else (0.61 if casting else .46)
+	strike=motion.action(casting,delay*(.60 if not casting and C.STATS[id][3]>1 else 1.)) if motion else (0.61 if casting else .46)
 	duration=strike
 	if casting:
 		warm=.7
@@ -208,7 +225,21 @@ func animate(dt:float,preparing:bool,still=false):
 	var wave=sin(t)
 	var lift=sin(t*1.41)
 	var travel=0.
-	if speed>0.:
+	if air_duration>0.:
+		air_time=minf(air_duration,air_time+dt)
+		var u=air_time/air_duration
+		position=air_start.lerp(air_end,u)
+		var arc=4.*u*(1.-u)
+		model.position.y=arc*air_peak
+		model.rotation.x=.36*sin(u*TAU)
+		model.rotation.z=.19*arc*(1. if uid%2 else -1.)
+		if u>=1.:
+			model.position.y=0.
+			model.rotation.x=0.
+			model.rotation.z=0.
+			air_duration=0.
+			warm=.24
+	elif speed>0.:
 		position=position.move_toward(dest,dt*speed)
 		if position.distance_to(dest)<.002:
 			speed=0.
@@ -293,7 +324,7 @@ func animate(dt:float,preparing:bool,still=false):
 			hair.rotation=Vector3.ZERO
 		if cape:
 			cape.rotation=Vector3.ZERO
-	if id in [16,21,22]:
+	if id-C.TOTAL in [0,5,6]:
 		var flap=sin(phase_time*9.7+idle_offset)*.286+.21*walking
 		left.rotation=Vector3(0.,-.23*hand,flap+.423*hand)
 		right.rotation=Vector3(0.,.23*hand,-flap-.423*hand)

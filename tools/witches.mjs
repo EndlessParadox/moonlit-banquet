@@ -2,6 +2,7 @@ import {mushroom,grimoire,alleyCat,featheredCap} from './accessories.mjs'
 import {lion} from './insignia.mjs'
 import {blade,drop,tassel,flask,bowDetails,moonGold,cabochon,crossbow} from './heirloom.mjs'
 import {drawFace} from './face.mjs'
+import {patterns,crest,weaponCharm,ringBlade,berryShield} from './expansion.mjs'
 // Sculptures for 魔女夜宴. Boots to crown = 3.0, chin to crown = 1.0.
 // Coordinates are in head lengths; hats, ears, tufts and other extras are outside the measure.
 import {PI,TAU,sin,cos,abs,sqrt,min,max,pow,add,sub,mul,mix,blend,tint,rotate,
@@ -134,7 +135,7 @@ function cap(){
  }
 }
 // Weapon pivots follow the matching hand in Godot.
-function weapon(p,s){
+function weapon(p,s,serial){
  group(s===1?'Focus':'Blade',p,s===1?'ArmL':'ArmR')
  if(role===0&&s===1){
   local([p[0]-.063,p[1]-.119,p[2]+.101],[.083,.26,-.096],()=>{
@@ -160,7 +161,9 @@ function weapon(p,s){
     line([[.136*i,.231,-.096],[.148*i,.129,-.139],[.147*i,-.029,-.153],[.127*i,-.158,-.124]],.028,'633531',8,4)
     for(let y of [-.169,.221])orb([i*.136,y,-.122],.037,oldgold,[],9,6)
    }
-   if(id===0){
+   if(serial===18){
+    berryShield(ink,accent)
+   }else if(id===0){
     lion()
    }else if(id===8){
     for(let i of sides)for(let j=0;j<3;j++)orb([i*(.132-.016*j),j*.15-.183,.156],[.055,.168,.022],warm,[0,0,-i*.716])
@@ -188,7 +191,8 @@ function weapon(p,s){
   })
  }else if(s===-1||id===14){
   local(p,[-.27,0,s*.421],()=>{
-   blade(id,s,ink,accent)
+   if(serial===29)ringBlade(s,ink,accent)
+   else blade(id,s,ink,accent,serial)
   })
  }else if(id===1){
   orb([.739,1.751,.417],.163,'ff8e18')
@@ -330,11 +334,13 @@ function weapon(p,s){
  }
 }
 function witch(index){
- id=index;school=id>>2;role=id%4
- ;[hair,shade,cloth,ink,accent,eyes,shine,cut]=styles[id]
+ const extension=patterns[index-16]
+ id=extension?.[0]??index;school=id>>2;role=id%4
+ const faceId=extension?.[1]??id
+ ;[hair,shade,cloth,ink,accent,eyes,shine,cut]=extension?extension.slice(2):styles[id]
  metal=[4,6,7].includes(id)?'deeaff':gold
  begin()
- atelier.prepare({id,school,role,hair,shade,cloth,ink,accent,eyes,shine,cut})
+ atelier.prepare({serial:index,faceId,id,school,role,hair,shade,cloth,ink,accent,eyes,shine,cut})
  atelier.apparel()
  atelier.finishApparel()
  for(let s of sides)atelier.boots(s)
@@ -347,24 +353,27 @@ function witch(index){
  if(!atelier.tresses())twinBuns()
  hairShape(false)
  group('Headdress',[0,2.73,0],'Head')
- if(!atelier.headwear())cap()
+ if(extension)crest(index,cloth,ink,accent,metal,atelier)
+ else if(!atelier.headwear())cap()
  const arms={}
  for(let s of sides){
   let hand=atelier.arm(s,arms)
-  if(s===1||role===0||id===14)weapon(hand,s)
+  if(s===1||role===0||id===14){
+   weapon(hand,s,index)
+   if(extension)weaponCharm(index,hand,s,accent,cloth)
+  }
  }
- write('game/models/witch_'+String(id).padStart(2,'0')+'.glb',{id,arms,accent})
+ write('game/models/witch_'+String(index).padStart(2,'0')+'.glb',{id,arms,accent,serial:index})
 }
 // Preserve brow and eyeliner palettes separately from later hair recolours.
 const inks={11:['f3eb83','a99836'],12:['9b4dc2','501977'],13:['41395d','151127']}
 if(process.argv[2]==='paint'){
- styles.forEach(([hair,shade],i)=>{
+ if(!process.argv.includes('new'))styles.forEach(([hair,shade],i)=>{
   const [light,dark]=inks[i]??[hair,shade]
   drawFace(i,light,dark)
  })
+ patterns.forEach(([base,faceId,hair,shade,cloth,ink,accent,eyes],j)=>drawFace(faceId,hair,shade,false,0,16+j,eyes))
  process.exit(0)
 }
 let ids=process.argv.slice(2).map(Number)
-for(let i of ids.length?ids:styles.keys())witch(i)
-
-
+for(let i of ids.length?ids:Array.from({length:styles.length+patterns.length},(_,i)=>i))witch(i)

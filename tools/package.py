@@ -41,7 +41,7 @@ def files(key:str):
         for folder in ['三视图','头部三视图','透明底','建模参考','原画三视图','头像','面部特写','模型','转台','设定','脸型对照','面部表情','动作演示']:
             ext={'模型':'glb','转台':'webp','动作演示':'webp'}.get(folder,'png')
             pages=sorted((base/folder).glob('*.'+ext))
-            count={'转台':4,'设定':2}.get(folder,16)
+            count={'转台':6,'设定':2,'建模参考':16,'原画三视图':16,'脸型对照':16}.get(folder,30)
             if len(pages)!=count:
                 raise ValueError(f'{folder} should have {count} files')
             for page in pages:
@@ -53,7 +53,7 @@ def files(key:str):
         if (base/'全员动作展示.mp4').exists():
             yield base/'全员动作展示.mp4','全员动作展示.mp4'
     elif key=='source':
-        for name in ['README.md','.gitignore']:
+        for name in ['README.md','数值与配装.md','验证记录.md','.gitattributes','.gitignore']:
             yield ROOT/name,name
         for d in ['game','licenses','tools','source/art','source/facial','source/windows']:
             for path in gather(ROOT/d):
@@ -100,4 +100,4 @@ if __name__=='__main__':
     for target in sys.argv[1:] or PACKS:
         package(target)
     totals=[f'{checksum(ROOT/name)}  {name}\n' for name,_ in PACKS.values() if (ROOT/name).is_file()]
-    (ROOT/'发布校验_SHA256.txt').write_text(''.join(totals),encoding='utf-8')
+    (ROOT/'发布校验_SHA256.txt').write_text(''.join(totals),encoding='utf-8',newline='\n')

@@ -5,9 +5,9 @@ import {sculptFace} from './face.mjs'
 // Layered garments and shaped hair, with one embedded facial texture per character.
 import {PI,TAU,sin,cos,abs,sqrt,min,max,pow,add,sub,mul,mix,blend,tint,rotate,begin,group,bindTo,local,surface,lathe,orb,path,spline,rod,line,loop,panel,block,gem,star,hairShape} from './shape.mjs'
 const sides=[-1,1],black='211424',ivory='fff3e1',white='fffeff',gold='e5a444',warm='ffdf89',oldgold='a5642a',silver='cadffb'
-let id,school,role,hair,shade,cloth,ink,accent,eyes,shine,cut,skin,flush,blush,metal,trim,edge,brown,pal
+let serial,faceId,id,school,role,hair,shade,cloth,ink,accent,eyes,shine,cut,skin,flush,blush,metal,trim,edge,brown,pal
 export function prepare(styles){
- ;({id,school,role,hair,shade,cloth,ink,accent,eyes,shine,cut}=styles)
+ ;({serial,faceId,id,school,role,hair,shade,cloth,ink,accent,eyes,shine,cut}=styles)
  skin=id===12?'ce8d70':'ffebd9'
  flush=id===12?'ae5f53':'ffc1aa'
  blush=id===12?'cc685b':'ffb8aa'
@@ -18,7 +18,7 @@ export function prepare(styles){
  pal=blend(ink,cloth,.4)
 }
 export function portrait(){
- sculptFace(id)
+ sculptFace(faceId??id,serial??id)
  // A rolled helix, concha and tragus are visible below the side sweep.
  for(let s of sides){
   if(id===8||id===10||id===12){
@@ -644,7 +644,7 @@ function embroider(fn,a,t,d,h,col,scale=1){
 function train(){
  group('Cape',[0,1.69,-.042],'Body')
  let hunter=role===2,med=role===3,knight=role===0
- let tint0=id===4?'466ac1':id===7?'f7edd8':id===14?'542759':cloth
+ let tint0=serial>=16?cloth:id===4?'466ac1':id===7?'f7edd8':id===14?'542759':cloth
  let tStart=hunter?1.812:1.328
  // Individual cuts for the four orders. "a" is measured around the body from
  // front center, "q" from edge to belt. The lining and trim share this map.
@@ -837,7 +837,7 @@ function hem(bottom,width,fill,trim0,pleats,q0){
 function torso(){
  group('Body',[0,1.219,0])
  const mail=role===0,med=role===3,hunter=role===2,mage=role===1
- const dress=id===4?'d4e2ff':id===6?'334588':id===2||id===10||med?ivory:cloth
+ const dress=serial===20?'d8fff7':serial===22?'0d697c':serial===28?'ffe2ac':serial===23?'edefff':id===4?'d4e2ff':id===6?'334588':id===2||id===10||med?ivory:cloth
  let neck=[1.973,.117,.102]
  lathe([[1.745,.161,.122],[1.881,.129,.101],neck,[2.109,.119,.103]],skin,20)
  // Long sculpted doublet, separate under-bust band and braided piping.
@@ -850,7 +850,7 @@ function torso(){
   if(j===9||j===0)col=ink
   return [[x,y,z],col]
  })
- const corset=id===4?silver:pal
+ const corset=serial===20?'2c9196':id===4?silver:pal
  lathe([[1.228,.267,.191],[1.319,.237,.176],[1.39,.215,.165],[1.454,.209,.161],[1.529,.233,.191],[1.597,.261,.224]],corset,32,([x,y,z],c,a,j)=>{
   return [[x,y-(j===0?.076:j===5?.041:0)*pow(abs(cos(a)),7),z],j===5||j===0?metal:blend(ink,corset,.699+.23*sin(a*7.65))]
  })
@@ -941,9 +941,9 @@ export function boots(s){
  group(s>0?'LegL':'LegR',pivot,'Body')
  let armored=role===0,high=role===2||id===5,laced=role===3||role===2||id===5
  let x=s*(role===3?.19:role===0?.219:role===2?.219:.205),z=s===-1?.086:-.044
- let leather=id===5?ink:role===1?pal:id===14?'301a43':brown
+ let leather=id===5?ink:role===1?pal:id===14?(serial>=16?ink:'301a43'):brown
  let shoe=armored?(id===12?'523f67':silver):leather
- let sock=id===5||id===1||id===10||id===2?'ffeee0':id===14?'483955':id===3||id===7||id===11?'fff3ea':'372338'
+ let sock=id===5||id===1||id===10||id===2?'ffeee0':id===14?(serial===17||serial===29?'fff3ec':serial>=16?pal:'483955'):id===3||id===7||id===11?'fff3ea':'372338'
  const h=armored?.612:role===3?.38:id===14?.55:.537
  let q=(t,d=0)=>[x*(1-t)+pivot[0]*t,t*1.2,z*(1-t)+d]
  // The stockings taper around the knee, then rise under the hem.
@@ -1049,7 +1049,7 @@ export function arm(s,arms){
  arms[side]={p,elbow,hand}
  group(name,p,'Body')
  const q=mix(p,elbow,.475),a=mix(elbow,hand,.65),b=mix(elbow,hand,.904)
- let base=id===14?'512843':id===15?'926386':med||hunter?ivory:mage?pal:ink
+ let base=id===14?(serial>=16?cloth:'512843'):id===15?'926386':med||hunter?ivory:mage?pal:ink
  let under=mage?pal:base
  orb(p,.092,mage?skin:under)
  path([[...p,.081],[...q,.081],[...elbow,.072],[...mix(elbow,hand,.37),.068],[...hand,.043]],under,12)
@@ -1130,7 +1130,7 @@ export function finishApparel(){
  if((role===2||role===3)&&id!==14)capelet()
  if(id===14){
   group('Streamers',[0,1.885,-.051],'Body')
-  scarf()
+  scarf(serial)
   group('Body')
  }
  if(role===2&&id!==14){

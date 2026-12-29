@@ -6,7 +6,7 @@ import {qrot,add,mul,qmul,qdot,inv,I,zero,sub} from './solvers.mjs'
 const options=process.argv.slice(2),ids=options.filter(x=>/^\d+$/.test(x)).map(Number)
 const verbose=options.includes('details'),thorough=options.includes('all')
 let count=0,poses=0,vertices=0,record=0
-for(const id of ids.length?ids:Array.from({length:16},(_,i)=>i)){
+for(const id of ids.length?ids:Array.from({length:30},(_,i)=>i)){
  const file=readFileSync('game/models/witch_'+String(id).padStart(2,'0')+'.glb')
  const len=file.readUInt32LE(12)
  const doc=JSON.parse(file.subarray(20,len+20).toString('utf8'))

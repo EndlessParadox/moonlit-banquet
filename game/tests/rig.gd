@@ -87,7 +87,7 @@ func battle(a):
 	a.animate(.38,false)
 	for spell in [false,true]:
 		a.attack(spell,.25)
-		var delay=.25*(.6 if not spell and a.id%4!=0 else 1.)
+		var delay=.25*(.6 if not spell and C.STATS[a.id][3]>1 else 1.)
 		var act="Cast" if spell else "Attack"
 		for n in 5: a.animate(delay/5.,false)
 		expect(m.clip==act and is_equal_approx(m.elapsed,.60 if spell else .30),act+" impact")
@@ -115,7 +115,7 @@ func battle(a):
 	expect(not a.visible,"fade")
 
 func verify():
-	for id in 16:
+	for id in C.TOTAL:
 		actor_id=id
 		var packed=load(C.modelfile(id))
 		for exhibit in [true,false]:

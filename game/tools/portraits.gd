@@ -7,18 +7,19 @@ class Collection:
 	var yaw=0.
 	func _draw():
 		draw_set_transform(Vector2.ZERO,0.,Vector2.ONE*px)
-		draw_rect(Rect2(0,0,2200,2560),PAPER)
-		draw_rect(Rect2(0,0,2200,168),INK)
+		draw_rect(Rect2(0,0,2728,3692),PAPER)
+		draw_rect(Rect2(0,0,2728,168),INK)
 		label_at("魔女夜宴",56,110,84,PAPER,BRUSH)
 		stroke(441,43,441,120,GOLD,2)
 		label_at("角色面部索引",485,89,40,PAPER,bold)
 		label_at("M O O N L I T    C O V E N    /    P O R T R A I T S",487,129,22,Color("d4ae70"),roman)
-		label_at("实机模型    /    "+("正面" if yaw==0. else "侧面" if yaw==90. else "斜侧"),2138,89,39,PAPER,bold,2)
-		label_at("16  WITCHES     ·     ORTHOGRAPHIC     /     "+str(int(yaw))+"°",2138,129,22,Color("d4ae70"),roman,2)
-		flower(1100,81,41)
-		for i in portraits.size():
-			var q=i/4
-			var x=56+527*(i%4)
+		label_at("实机模型    /    "+("正面" if yaw==0. else "侧面" if yaw==90. else "斜侧"),2666,89,39,PAPER,bold,2)
+		label_at("30  WITCHES     ·     ORTHOGRAPHIC     /     "+str(int(yaw))+"°",2666,129,22,Color("d4ae70"),roman,2)
+		flower(1364,81,41)
+		for j in portraits.size():
+			var i=C.MEMBERS[j/5][j%5]
+			var q=j/5
+			var x=56+527*(j%5)
 			var y=209+566*q
 			var c=Color(ACCENTS[q])
 			var r=Rect2(x,y,505,460)
@@ -31,9 +32,9 @@ class Collection:
 			label_at("%02d"%(i+1),x+37,y+512,38,PAPER,roman,1)
 			label_at(C.NAMES[i],x+96,y+517,50,PAPER,BRUSH)
 			label_at(C.LATIN[i].to_upper(),x+486,y+509,25,Color("e2c28a"),roman,2)
-		stroke(55,2484,2142,2484,GOLD,1.5)
-		label_at("同一镜头与比例    /    发饰在画幅外的部分见头部三视图",58,2532,26,DUST,normal)
-		label_at("灰烬    ·    辉月    ·    森语    ·    暮鸦",2140,2532,26,DUST,normal,2)
+		stroke(55,3616,2670,3616,GOLD,1.5)
+		label_at("同一镜头与比例    /    发饰在画幅外的部分见头部三视图",58,3664,26,DUST,normal)
+		label_at("灰烬    ·    辉月    ·    森语    ·    暮鸦    ·    潮汐    ·    星砂",2668,3664,26,DUST,normal,2)
 
 func produce():
 	setup()
@@ -41,7 +42,7 @@ func produce():
 	board=Collection.new()
 	sheet.add_child(board)
 	rig.size=Vector2i(640,640)
-	sheet.size=Vector2i(2200,2560)
+	sheet.size=Vector2i(2728,3692)
 	camera.size=1.58
 	camera.position=Vector3(0,2.47,10)
 	var destination=dest+"头像/"
@@ -50,10 +51,10 @@ func produce():
 	DirAccess.make_dir_recursive_absolute(previews)
 	for angle in [0.,90.,35.]:
 		board.px=1.
-		sheet.size=Vector2i(2200,2560)
+		sheet.size=Vector2i(2728,3692)
 		board.yaw=angle
 		board.portraits.clear()
-		for i in 16:
+		for i in C.TOTAL:
 			var m=load(C.modelfile(i)).instantiate()
 			world.add_child(m)
 			m.rotation_degrees.y=angle
@@ -75,7 +76,7 @@ func produce():
 		for j in 3:
 			await RenderingServer.frame_post_draw
 		save_view(sheet,dest+"面部索引_%02d.png"%int(angle))
-		sheet.size=Vector2i(1100,1280)
+		sheet.size=Vector2i(1364,1846)
 		board.px=.5
 		board.queue_redraw()
 		for j in 3:

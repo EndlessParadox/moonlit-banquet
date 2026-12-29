@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 def review(path):
     turn=path.parent.name=="转台"
-    n,w,h,ms=(144,1440,768,7010) if turn else (360,640,800,12000)
+    n,w,h,ms=(144,1792,768,7010) if turn else (360,640,800,12000)
     with Image.open(path) as img:
         assert img.format=="WEBP" and img.size==(w,h)
         assert img.n_frames==n and img.is_animated and img.info["loop"]==0
@@ -24,10 +24,10 @@ def review(path):
 
 turns=sorted(Path("archive/转台").glob("*.webp"))
 clips=sorted(Path("archive/动作演示").glob("*.webp"))
-assert len(turns)==4 and len(clips)==16
+assert len(turns)==6 and len(clips)==30
 with ThreadPoolExecutor(max_workers=4) as pool:
     for msg in pool.map(review,clips+turns): print(msg,flush=True)
 screens=list(Path("archive").rglob("*.png"))
 for img in screens:
     with Image.open(img) as pic: pic.verify()
-print(len(screens),"PNGs and 20 WebP streams verified")
+print(len(screens),"PNGs and",len(clips)+len(turns),"WebP streams verified")

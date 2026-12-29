@@ -5,7 +5,7 @@ const src=read('game/code/codex.gd','utf8')
 const data=k=>JSON.parse(src.split('\n').find(s=>s.startsWith('const '+k+' =')).split('=')[1])
 const ids=data('NAMES')
 const results=[]
-const rows=['编号,角色,称号,英文,阵营,职业,技能,金币,模型三角面,骨骼数,动作数,模型文件,建模稿,头部三视图,全身三视图,透明底,原画,面部特写,脸型对照,面部表情,动作演示']
+const rows=['编号,角色,称号,英文,阵营,职业,定位,技能,金币,模型三角面,骨骼数,动作数,模型文件,建模稿,头部三视图,全身三视图,透明底,原画,面部特写,脸型对照,面部表情,动作演示']
 const path=(d,label)=>d+'/'+label+(d==='模型'?'.glb':d==='动作演示'?'.webp':'.png')
 for(const [i,name] of ids.entries()){
  const no=String(i).padStart(2,'0')
@@ -82,12 +82,13 @@ for(const [i,name] of ids.entries()){
   triangles+=faces.count/3
  }
  const types=['模型','建模参考','头部三视图','三视图','透明底','原画三视图','面部特写','脸型对照','面部表情','动作演示']
- for(const d of types)assert(statSync('archive/'+path(d,label)).size>30000)
- assert(read('archive/建模参考/'+label+'.png').equals(read('game/art/sculpts/sculpt_'+no+'.png')))
- assert(read('archive/原画三视图/'+label+'.png').equals(read('game/art/portraits/study_'+no+'.png')))
- rows.push([i+1,name,data('ALIAS')[i],data('LATIN')[i],data('BONDS')[i>>2],data('BONDS')[4+i%4],data('SPELLS')[i],data('COST')[i],triangles,joints.length,anims.length,...types.map(d=>path(d,label))].join(','))
+ const link=d=>i>=16&&['原画三视图','建模参考','脸型对照'].includes(d)?'':path(d,label)
+ for(const d of types)if(link(d))assert(statSync('archive/'+link(d)).size>30000,d+' '+label)
+ if(i<16)assert(read('archive/建模参考/'+label+'.png').equals(read('game/art/sculpts/sculpt_'+no+'.png')))
+ if(i<16)assert(read('archive/原画三视图/'+label+'.png').equals(read('game/art/portraits/study_'+no+'.png')))
+ rows.push([i+1,name,data('ALIAS')[i],data('LATIN')[i],data('BONDS')[data('HOUSE')[i]],data('BONDS')[6+data('ROLE')[i]],data('ASSASSINS').includes(i)?'近战刺客':data('CLASS_NOTES')[data('ROLE')[i]],data('SPELLS')[i],data('COST')[i],triangles,joints.length,anims.length,...types.map(link)].join(','))
  results.push(triangles)
 }
 writeFileSync('archive/角色清单.csv','\uFEFF'+rows.join('\r\n')+'\r\n')
-console.log('Verified',results.length,'3-head figures, exact GLBs, UV images, orthographic references, original art, skin weights, 128 animation tracks and triangle bounds.')
+console.log('Verified',results.length,'3-head figures, exact GLBs, UV images, orthographic references, original art, skin weights, 240 animation clips and triangle bounds.')
 console.log('Triangle range:',Math.min(...results),Math.max(...results),'total:',results.reduce((x,y)=>x+y,0))

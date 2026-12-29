@@ -209,7 +209,7 @@ func actor_at(mouse:Vector2,include_body=true):
 			if normalized<-.07 or normalized>1.03:
 				continue
 			var width=29.+10.*smoothstep(.17,.59,normalized)
-			if actor.id>=22:
+			if actor.id>=C.TOTAL+6:
 				width+=10.
 			if absf(mouse.x-center.x)<width and base.y>bottom:
 				bottom=base.y
@@ -346,7 +346,7 @@ func place(key,id,star,where,slot,seen):
 		people[key]=create(id,star,key)
 	var actor=people[key]
 	var direction=(.17 if where.x<3 else -.17 if where.x>3 else -.24)
-	if id<16:
+	if id<C.TOTAL:
 		direction+=.105*sin(actor.idle_offset)
 	actor.place(point(where),direction,fresh or initial)
 	actor.switch_rank(star)
@@ -415,7 +415,7 @@ func repaint(cell,selected,hot,can_drop,highlight,force=false):
 	for key in people:
 		var actor=people[key]
 		var slot=index[key]
-		var in_group=highlight>=0 and actor.id<16 and highlight in C.kinds(actor.id)
+		var in_group=highlight>=0 and actor.id<C.TOTAL and highlight in C.kinds(actor.id)
 		actor.select(in_group or (chosen>=0 and slot==chosen) or (hot!=-1000 and hot==slot))
 
 func all_motions(sim):
@@ -423,11 +423,14 @@ func all_motions(sim):
 		var who=combatants[ev.who] if ev.who>=0 else null
 		var to=combatants[ev.to] if ev.to>=0 else null
 		match ev.kind:
-			"move":
+			"move","jump":
 				var u=sim.units[ev.who]
 				arrangement.erase(u.previous)
 				arrangement[u.pos]=who.uid
-				who.walk(point(u.pos),(u.arrive-sim.ticks)*B.DT)
+				if ev.kind=="jump":
+					who.leap(point(u.pos),ev.value*B.DT)
+				else:
+					who.walk(point(u.pos),(u.arrive-sim.ticks)*B.DT)
 			"attack","cast":
 				who.look_to(to.position)
 				who.attack(ev.kind=="cast",ev.value*B.DT)

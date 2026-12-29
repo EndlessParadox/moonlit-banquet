@@ -80,7 +80,7 @@ func produce():
 		if a.is_valid_int():
 			ids.append(int(a))
 	if ids.is_empty():
-		ids=range(16)
+		ids=range(C.TOTAL)
 	camera.size=1800./336.
 	camera.position=Vector3(0,0,10)
 	for id in ids:
@@ -99,15 +99,18 @@ func produce():
 		for unit in models:
 			unit.queue_free()
 		await process_frame
-	if ids.size()==16 or args.has("poster"):
-		rig.size=Vector2i(2560,3312)
+	if ids.size()==C.TOTAL or args.has("poster"):
+		rig.size=Vector2i(3200,4800)
 		sheet.size=rig.size
-		camera.size=3312./156.
-		for i in 16:
-			model(i,350+(i%4)*620,868+(i/4)*749,156.,-12.0 if i%2==0 else 12.0)
+		camera.size=4800./156.
+		for j in C.TOTAL:
+			model(C.MEMBERS[j/5][j%5],360+(j%5)*620,868+(j/5)*749,156.,-12.0 if j%2==0 else 12.0)
 		board.index=-1
 		board.queue_redraw()
 		for f in 6:
 			await RenderingServer.frame_post_draw
 		save_view(sheet,dest+"全员图鉴.png")
+		var miniature=sheet.get_texture().get_image()
+		miniature.resize(1120,1680,Image.INTERPOLATE_LANCZOS)
+		miniature.save_png(ProjectSettings.globalize_path("res://../previews/roster30.png"))
 	quit()
