@@ -1,0 +1,11 @@
+# Keep source files byte-identical on checkout, including Godot resources and Windows scripts.
+* -text
+*.glb binary
+*.png binary
+*.webp binary
+*.jpg binary
+*.ttf binary
+*.woff2 binary
+*.mp4 binary
+*.wav binary
+*.ogg binary

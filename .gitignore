@@ -1,0 +1,16 @@
+/Godot/
+/build-tools/
+/game/.godot/
+*.tmp
+*.log
+/dist/
+/archive/
+*.zip
+*.dat
+/preview*.png
+/game/.import/
+/game/.export/
+/game/saves/
+/saves/
+/previews/
+*.bak

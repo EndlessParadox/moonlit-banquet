@@ -1,0 +1,24 @@
+;FFMETADATA1
+title=魔女夜宴 · 全员动作展示
+artist=Moonlit Coven
+comment=登场 · 待机 · 跑动 · 普攻 · 施法 · 胜利 · 受击 · 倒下
+[CHAPTER]
+TIMEBASE=1/1000
+START=0
+END=12000
+title=灰烬
+[CHAPTER]
+TIMEBASE=1/1000
+START=12000
+END=24000
+title=辉月
+[CHAPTER]
+TIMEBASE=1/1000
+START=24000
+END=36000
+title=森语
+[CHAPTER]
+TIMEBASE=1/1000
+START=36000
+END=48000
+title=暮鸦
